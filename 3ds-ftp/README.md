@@ -17,7 +17,7 @@ The tools read `CONSOLE_FTP=HOST:PORT` from the `.env` at the repo root (see [`.
 ## Usage
 
 ```sh
-python3 -I ftpx.py ls "/3ds"                    # also: get REMOTE LOCAL, mirror REMOTE_DIR LOCAL_DIR, put LOCAL REMOTE, rm REMOTE, rmdir REMOTE, size REMOTE
+python3 -I ftpx.py ls "/3ds"                    # also: get REMOTE LOCAL, mirror REMOTE_DIR LOCAL_DIR, put LOCAL REMOTE, rm REMOTE, mkdir REMOTE, rmdir REMOTE, size REMOTE
 bash extdata_backup.sh ~/backups/extdata-new    # badge extdata 000014d1 and 0000165c, read twice, sha256 compared
 bash extdata_restore.sh ~/backups/extdata-new   # put every file back, read each back, compare with the backup's sha256
 bash deliver_to.sh /cias app.cia                # put files into a remote folder as new files, read each back by sha256

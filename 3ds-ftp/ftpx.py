@@ -1,8 +1,8 @@
 """Tiny FTP helper for the console's ftpd. Reads CONSOLE_FTP (HOST:PORT) from the repo .env; never prints it.
-usage: ftpx.py ls PATH | get REMOTE LOCAL | mirror REMOTE_DIR LOCAL_DIR | put LOCAL REMOTE | rm REMOTE | rmdir REMOTE | size REMOTE"""
+usage: ftpx.py ls PATH | get REMOTE LOCAL | mirror REMOTE_DIR LOCAL_DIR | put LOCAL REMOTE | rm REMOTE | mkdir REMOTE | rmdir REMOTE | size REMOTE"""
 import sys, os, ftplib
 ENV = os.path.join(os.path.dirname(os.path.abspath(__file__)), os.pardir, '.env')
-ARGS = {'ls': 1, 'get': 2, 'mirror': 2, 'put': 2, 'rm': 1, 'rmdir': 1, 'size': 1}
+ARGS = {'ls': 1, 'get': 2, 'mirror': 2, 'put': 2, 'rm': 1, 'mkdir': 1, 'rmdir': 1, 'size': 1}
 if len(sys.argv) < 2 or ARGS.get(sys.argv[1]) != len(sys.argv) - 2: raise SystemExit(__doc__)
 def tail_addr(t):
     """CONSOLE_FTP_TAIL="A.B:PORT": the last two numbers of the console's address as the owner names them. The full
@@ -56,6 +56,8 @@ elif cmd == 'put':
     print('put ok')
 elif cmd == 'rm':
     print(f.delete(sys.argv[2]))
+elif cmd == 'mkdir':
+    print(f.mkd(sys.argv[2]))
 elif cmd == 'rmdir':    # an empty folder only (the server refuses otherwise)
     print(f.rmd(sys.argv[2]))
 elif cmd == 'size':
