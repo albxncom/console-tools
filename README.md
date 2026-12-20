@@ -6,6 +6,7 @@ Small tools for game consoles and emulation setups. Each folder stands alone: it
 | --- | --- | --- |
 | [`3ds-ftp/`](3ds-ftp/) | 3DS | FTP helpers for the console's ftpd: list, fetch and send files, back up and restore the badge extdata, deliver files as new ones, every file read back by hash, address never printed. |
 | [`3ds-game-library/`](3ds-game-library/) | 3DS, DS | Build a web page of your 3DS and DS games (covers, multiplayer, online status) and scan a 3DS SD card for what is installed and how much space is left. |
+| [`3ds-home-layout/`](3ds-home-layout/) | 3DS | Write planned HOME Menu layouts (series banners, folders with stickers) into the saved layout slots over FTP or into the active layout on the SD card, append badge sets, and generate the plans for a new round of games. GPL-3.0. |
 | [`3ds-title-cleaner/`](3ds-title-cleaner/) | 3DS | Homebrew app that deletes a list of installed SD titles, only where the product code matches, only after confirming. |
 | [`3ds-twlbg-wide/`](3ds-twlbg-wide/) | 3DS | Archive: TwlBg patch that adds a wide 1:1 display mode to DS mode. |
 | [`esde-sync/`](esde-sync/) | any (ES-DE) | Keep [ES-DE](https://es-de.org) in sync with the actual ROM files: verify custom collections and `gamelist.xml` paths (with fuzzy-match fixes), and build custom collections from a search. |
@@ -30,4 +31,4 @@ Never commit console keys or dumps (boot9, movable.sed, OTP, NAND, saves), Ninte
 
 ## License
 
-Folders with their own license file are under that license: [`3ds-twlbg-wide/`](3ds-twlbg-wide/) is MIT. The other folders have no license file yet.
+Folders with their own license file are under that license: [`3ds-twlbg-wide/`](3ds-twlbg-wide/) is MIT; [`3ds-home-layout/`](3ds-home-layout/) is GPL-3.0 because it vendors 3DSort, with save3ds under MIT or Apache-2.0. The other folders have no license file yet.

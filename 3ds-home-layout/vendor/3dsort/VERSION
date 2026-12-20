@@ -1,0 +1,14 @@
+3DSort v1.3.0
+commit ac8743b8b37db7ffd15ae668ea03974e63c15b2a
+source https://github.com/SalustLab/3DSort
+license GPL-3.0, see LICENSE
+contents: app.py and core/ from the tag, with the local patch below (ui/, tools/, tests/ and the Windows save3ds binary left out)
+
+Local patch (2026-11-12), the only change to the upstream files:
+- core/launcher.py: OFF_FOLDER_NUM = 0x1D58 (u32[60] per folder id), folder_number(), set_folder_number().
+- app.py: _write_launcher writes each folder's number on the NAND equal to SaveData.dat's (0x12C8);
+  deleted folders get 0; _launcher_dirty is also true while a kept folder's two numbers differ
+  (stale_folder_numbers), so a write repairs them.
+Why: upstream sets the number of a new folder only in SaveData.dat. On a real New 3DS XL the HOME
+Menu then drops every SD title of that folder to the first free HOME cells, while NAND titles
+stay. Folders HOME made itself carry the same number in both files. Path out: report upstream.

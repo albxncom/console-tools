@@ -248,3 +248,5 @@ pyrightconfig.json
 *.srm
 boot9*.bin
 otp*.bin
+# 3ds-home-layout: the save3ds build is fetched from 3DSort's release zip (see its README)
+3ds-home-layout/bin/save3ds_fuse

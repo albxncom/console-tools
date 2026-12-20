@@ -1,0 +1,44 @@
+# 3DSort: dump the console keys and every HOME menu system save to the SD card
+if not find 0:/3DSort NULL
+	mkdir 0:/3DSort
+end
+cp --overwrite --no_cancel 1:/private/movable.sed 0:/3DSort/movable.sed
+cp --overwrite --no_cancel M:/boot9.bin 0:/3DSort/boot9.bin
+set FOUND 0
+set SAVE "1:/data/$[SYSID0]/sysdata/00020082/00000000"
+if exist $[SAVE]
+	cp --hash --overwrite --no_cancel $[SAVE] 0:/3DSort/homemenu_save_00020082.bin
+	set FOUND 1
+end
+set SAVE "1:/data/$[SYSID0]/sysdata/0002008f/00000000"
+if exist $[SAVE]
+	cp --hash --overwrite --no_cancel $[SAVE] 0:/3DSort/homemenu_save_0002008f.bin
+	set FOUND 1
+end
+set SAVE "1:/data/$[SYSID0]/sysdata/00020098/00000000"
+if exist $[SAVE]
+	cp --hash --overwrite --no_cancel $[SAVE] 0:/3DSort/homemenu_save_00020098.bin
+	set FOUND 1
+end
+set SAVE "1:/data/$[SYSID0]/sysdata/000200a1/00000000"
+if exist $[SAVE]
+	cp --hash --overwrite --no_cancel $[SAVE] 0:/3DSort/homemenu_save_000200a1.bin
+	set FOUND 1
+end
+set SAVE "1:/data/$[SYSID0]/sysdata/000200a9/00000000"
+if exist $[SAVE]
+	cp --hash --overwrite --no_cancel $[SAVE] 0:/3DSort/homemenu_save_000200a9.bin
+	set FOUND 1
+end
+set SAVE "1:/data/$[SYSID0]/sysdata/000200b1/00000000"
+if exist $[SAVE]
+	cp --hash --overwrite --no_cancel $[SAVE] 0:/3DSort/homemenu_save_000200b1.bin
+	set FOUND 1
+end
+if chk $[FOUND] "0"
+	echo "No HOME menu system save was found on this console."
+	echo "Is this SysNAND, not EmuNAND?"
+	goto End
+end
+echo "Dumped the keys and the HOME menu save. Edit the layout in 3DSort on the PC, then run 3DSort_inject."
+@End
