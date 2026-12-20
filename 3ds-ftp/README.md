@@ -1,0 +1,33 @@
+# 3ds-ftp
+
+Small FTP helpers for a hacked 3DS running an FTP server (ftpd): list, fetch and send files, back up and restore the badge extdata, deliver files as new ones, and find the console on a phone hotspot. None of them prints the console's address or its ID folder names (the 32-hex-digit folders under `Nintendo 3DS/`); addresses and IDs in their output are masked.
+
+## Address
+
+The tools read `CONSOLE_FTP=HOST:PORT` from the `.env` at the repo root (see [`.env.example`](../.env.example)). If `CONSOLE_FTP_TAIL=A.B:PORT` is set in the environment, it wins: the last two numbers of the console's address, from which `ftpx.py` builds the full host out of the one network of this Mac that can hold it. The address is never printed or written to a file.
+
+## Rules the tools keep
+
+- Back up first, as its own command: before anything is written to the console, take a fresh read-only copy with `extdata_backup.sh` into a new folder and read its result line before sending anything.
+- Every file is read back by hash: a backup is read twice and compared, a restored or delivered file is fetched again and its sha256 compared with the local one.
+- No retry loops: each script makes one pass and reports what failed; run it again only on purpose.
+- Deletions by exact name, with a listing before and after: `ftpx.py ls`, then `ftpx.py rm` with the exact path, then `ftpx.py ls` again. Nothing here deletes by pattern.
+- `deliver_to.sh` never replaces an existing file; `extdata_restore.sh` does replace files, so it runs only after a fresh backup.
+
+## Usage
+
+```sh
+python3 -I ftpx.py ls "/3ds"                    # also: get REMOTE LOCAL, mirror REMOTE_DIR LOCAL_DIR, put LOCAL REMOTE, rm REMOTE, rmdir REMOTE, size REMOTE
+bash extdata_backup.sh ~/backups/extdata-new    # badge extdata 000014d1 and 0000165c, read twice, sha256 compared
+bash extdata_restore.sh ~/backups/extdata-new   # put every file back, read each back, compare with the backup's sha256
+bash deliver_to.sh /cias app.cia                # put files into a remote folder as new files, read each back by sha256
+export CONSOLE_FTP_TAIL=$(python3 -I find_tail.py stored)   # or: find_tail.py PORT
+```
+
+- `ftpx.py` never overwrites a local file (`get` and `mirror` refuse an existing name); `mirror` checks every file's size against the listing.
+- `extdata_backup.sh` needs a folder that does not exist yet. It writes `sdroot/` (the card's paths), `encrypted.sha256`, and the second read in `verify/` with `verify.sha256`. It stops without a backup unless exactly one card folder holds the badge extdata.
+- `extdata_restore.sh` first checks that the console answers and that the backup still matches its own `encrypted.sha256`; the read-back goes into `restore-verify-HHMMSS/` inside the backup folder.
+- `deliver_to.sh` reads back into a new temporary folder and prints its path.
+- `find_tail.py` only scans a phone hotspot network (at most 14 hosts), only reads the FTP greeting, and prints the tail on stdout for the shell to capture; stderr gets only a count. Give it `stored` for the port in `.env`, or a port number when the FTP server listens on another one.
+
+Backups and read-backs hold the console's ID folder names: keep them outside this repo. Stdlib only, Python 3.8+, bash; the shell scripts use macOS `stat -f` and `shasum`.

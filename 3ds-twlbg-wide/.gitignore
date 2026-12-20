@@ -1,0 +1,11 @@
+dumps/
+out/
+__pycache__/
+*.dis
+*.code
+*.cxi
+*.firm
+*.bin
+!cave/*.bin
+.DS_Store
+.ruff_cache/

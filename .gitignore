@@ -230,3 +230,21 @@ pyrightconfig.json
 # --
 
 .prompt_engineer
+
+# console-tools: personal settings, build outputs, and console files that must never be committed
+.env
+!.env.example
+*.3dsx
+*.elf
+*.smdh
+*.cia
+*.3dsl
+*.sed
+*.cxi
+*.code
+*.firm
+*.nand
+*.sav
+*.srm
+boot9*.bin
+otp*.bin

@@ -1,77 +1,33 @@
-# ES-DE ROM Verification Tools
+# console-tools
 
-This repository contains Python utility scripts designed to generate, verify, and synchronize EmulationStation Desktop Edition (ES-DE) configuration files with an actual ROMs directory. It is particularly useful for maintaining emulation setups across devices where ROM files may have been renamed, moved, or are located on separate drives.
+Small tools for game consoles and emulation setups. Each folder stands alone: its own README, no dependencies between folders, Python 3 stdlib unless the README says otherwise.
 
-## Scripts
+| Folder | Console | Purpose |
+| --- | --- | --- |
+| [`3ds-ftp/`](3ds-ftp/) | 3DS | FTP helpers for the console's ftpd: list, fetch and send files, back up and restore the badge extdata, deliver files as new ones, every file read back by hash, address never printed. |
+| [`3ds-game-library/`](3ds-game-library/) | 3DS, DS | Build a web page of your 3DS and DS games (covers, multiplayer, online status) and scan a 3DS SD card for what is installed and how much space is left. |
+| [`3ds-title-cleaner/`](3ds-title-cleaner/) | 3DS | Homebrew app that deletes a list of installed SD titles, only where the product code matches, only after confirming. |
+| [`3ds-twlbg-wide/`](3ds-twlbg-wide/) | 3DS | Archive: TwlBg patch that adds a wide 1:1 display mode to DS mode. |
+| [`esde-sync/`](esde-sync/) | any (ES-DE) | Keep [ES-DE](https://es-de.org) in sync with the actual ROM files: verify custom collections and `gamelist.xml` paths (with fuzzy-match fixes), and build custom collections from a search. |
+| [`fat32-fragments/`](fat32-fragments/) | any (FAT32 card) | Count the on-disk fragments of the files in folders of a FAT32 card. |
 
-* **`create_collection.py`**: Generates a custom collection `.cfg` file by executing a fuzzy or RegEx search across your gamelist metadata.
-* **`verify_collections.py`**: Scans ES-DE `.cfg` collection files to ensure all referenced ROM paths physically exist.
-* **`verify_gamelists.py`**: Scans ES-DE `gamelist.xml` files across all system directories to verify that the referenced game paths physically exist.
+Save editing (Pokémon Crystal party and DVs) is not part of this repo; it lives in a separate project, memcard.
 
-Both verification scripts utilize fuzzy matching to detect closely named files and can suggest or automatically apply corrections for broken paths.
-
----
-
-## Directory Assumptions
-
-These tools allow you to specify exact paths, making them compatible with any OS or filesystem layout. 
-* `--roms-dir`: The root folder containing your system-specific ROM folders (e.g., `nes`, `snes`, `psx`).
-* `--esde-dir`: The configuration folder for ES-DE. The scripts assume standard ES-DE subfolders exist inside this directory:
-  * `/collections/` (contains custom `.cfg` files)
-  * `/gamelists/` (contains system-specific folders with `gamelist.xml` files)
-  * `/settings/` (contains `es_settings.xml`)
-
----
-
-## Usage Examples
-
-### 1. Verifying Collections
-
-Checks if games listed in your `.cfg` files exist in your ROM folder.
+## Quick start
 
 ```bash
-# Basic verification
-python verify_collections.py --esde-dir /path/to/es-de --roms-dir /path/to/ROMs
-
-# Automatically fix broken paths
-python verify_collections.py --esde-dir /path/to/es-de --roms-dir /path/to/ROMs --replace
+# ES-DE: verify gamelists against the ROM folder and fix broken paths
+python3 esde-sync/verify_gamelists.py --esde-dir /path/to/ES-DE --roms-dir /path/to/ROMs --replace
 ```
 
-### 2. Verifying Gamelists
+See each folder's README for all options.
 
-Scans all your `gamelist.xml` files and ensures the `<path>` tags point to real files.
+## Data and settings
 
-```bash
-# Basic verification
-python verify_gamelists.py --esde-dir /path/to/es-de --roms-dir /path/to/ROMs
+Code, READMEs and tests live here; nothing a tool reads or writes does. Tools that work on files take `--data DIR`, a folder of your own outside the repo (dumps, caches, outputs). Personal settings (data dirs, console address, card size) go into a `.env` at the repo root: copy [`.env.example`](.env.example) to `.env` and fill it in. `.env` is ignored by git; the environment wins over `.env`, and command-line flags win over both.
 
-# Automatically fix broken paths inside the XMLs
-python verify_gamelists.py --esde-dir /path/to/es-de --roms-dir /path/to/ROMs --replace
-```
+Never commit console keys or dumps (boot9, movable.sed, OTP, NAND, saves), Nintendo code or modules, or game art.
 
-### 3. Creating a Custom Collection
+## License
 
-Searches through your gamelists to bundle related games into a custom collection. It only needs the `es-de` directory to read your metadata.
-
-```bash
-# Fuzzy search for 'Zelda' and create a collection
-python create_collection.py --esde-dir /path/to/es-de "Zelda"
-
-# Search using RegEx and assign a specific collection name
-python create_collection.py --esde-dir /path/to/es-de "\bmario\b" --regex --name "Mario Core Games"
-```
-
-## Options
-
-### Shared Arguments
-* `--esde-dir`: **Required**. Path to the main ES-DE configuration folder.
-* `--roms-dir`: **Required** (for verification scripts). Path to your main ROMs directory.
-
-### Verification Specific Flags (`verify_*.py`)
-* `--replace`: Append this flag to automatically apply the suggested path corrections and modify the corresponding `.cfg` or `.xml` files.
-
-### Collection Specific Flags (`create_collection.py`)
-* `--name`: Optional. Set the exact name of the collection (e.g., `Favorites`). It will be automatically prefixed with `custom-`.
-* `--cutoff`: Set the fuzzy match threshold (0.0 to 1.0). Default is `0.80`. Lower it to allow looser matches.
-* `--regex` (`-r`): Treat the search term as a regular expression.
-* `--yes` (`-y`): Skip the preview confirmation prompt and immediately write the file.
+Folders with their own license file are under that license: [`3ds-twlbg-wide/`](3ds-twlbg-wide/) is MIT. The other folders have no license file yet.

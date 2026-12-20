@@ -1,0 +1,758 @@
+<title>Taschenbibliothek</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Public+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: console-black shelf. Sticky head (search, dice, help), a sticky bar with the profile switch, the card meter and the copy key, a filter rail at the left (a sheet on phones), the cover grid. Installed games come ticked; a click on a cover adds it or marks it for removal; "i" opens the facts. */
+:root {
+  --bg: #0f1114; --bg-2: #16191e; --surface: #1c2027; --surface-2: #242a33; --line: #2e3540; --line-2: #3b4452;
+  --fg: #eef1f5; --muted: #98a2b3; --faint: #6b7584;
+  --accent: #35b8f0; --accent-fg: #06202c; --accent-soft: #123445;
+  --ds: #ff7a59; --ds-fg: #2a0c04; --n3ds: #35b8f0;
+  --ok: #4ad38a; --warn: #f2b84b; --bad: #ff6b6b; --bad-fg: #2a0606;
+  --track: #262c36; --base: #4b5565; --hatch: rgba(15,17,20,.5);
+  --shadow: 0 10px 30px rgba(0,0,0,.45);
+  --font-display: "Bricolage Grotesque", "Avenir Next", "Helvetica Neue", sans-serif;
+  --font-body: "Public Sans", "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --bg: #f3f1ec; --bg-2: #ebe8e1; --surface: #ffffff; --surface-2: #f4f2ed; --line: #d9d4ca; --line-2: #c6c0b4;
+    --fg: #17191d; --muted: #5d6572; --faint: #8b93a0;
+    --accent: #0a84c0; --accent-fg: #ffffff; --accent-soft: #d9eefa;
+    --ds: #d9502f; --ds-fg: #ffffff; --n3ds: #0a84c0;
+    --ok: #1f8f5a; --warn: #b7791f; --bad: #c73a3a; --bad-fg: #ffffff;
+    --track: #e2ddd3; --base: #a9a394; --hatch: rgba(255,255,255,.6);
+    --shadow: 0 10px 30px rgba(40,30,10,.12);
+    color-scheme: light;
+  }
+}
+:root[data-theme="light"] {
+  --bg: #f3f1ec; --bg-2: #ebe8e1; --surface: #ffffff; --surface-2: #f4f2ed; --line: #d9d4ca; --line-2: #c6c0b4;
+  --fg: #17191d; --muted: #5d6572; --faint: #8b93a0;
+  --accent: #0a84c0; --accent-fg: #ffffff; --accent-soft: #d9eefa;
+  --ds: #d9502f; --ds-fg: #ffffff; --n3ds: #0a84c0;
+  --ok: #1f8f5a; --warn: #b7791f; --bad: #c73a3a; --bad-fg: #ffffff;
+  --track: #e2ddd3; --base: #a9a394; --hatch: rgba(255,255,255,.6);
+  --shadow: 0 10px 30px rgba(40,30,10,.12);
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+html, body { background: var(--bg); color: var(--fg); }
+body { font-family: var(--font-body); font-size: 15px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 30; background: var(--bg); }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.gutter { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+h1, h2, h3 { font-family: var(--font-display); margin: 0; text-wrap: balance; letter-spacing: -0.01em; }
+
+/* Head */
+.head { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; background: color-mix(in srgb, var(--bg) 90%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-bottom: 1px solid var(--line); }
+.head-in { display: grid; grid-template-columns: auto 1fr auto; gap: 10px 20px; align-items: center; padding-block: 10px; max-width: 1480px; margin-inline: auto; }
+.brand { display: grid; line-height: 1.1; }
+.brand h1 { font-size: 1.3rem; font-weight: 800; }
+.brand .sub { font-size: .72rem; color: var(--muted); letter-spacing: .06em; text-transform: uppercase; }
+.search { position: relative; min-width: 0; }
+.search input { width: 100%; padding: 9px 38px 9px 38px; border-radius: 999px; border: 1px solid var(--line-2); background: var(--surface); color: var(--fg); }
+.search input::placeholder { color: var(--faint); }
+.search svg { position: absolute; left: 13px; top: 50%; translate: 0 -50%; width: 16px; height: 16px; color: var(--muted); pointer-events: none; }
+.search .clear { position: absolute; right: 6px; top: 50%; translate: 0 -50%; width: 28px; height: 28px; border-radius: 50%; border: 0; background: transparent; color: var(--muted); display: grid; place-items: center; }
+.search .clear:hover { background: var(--surface-2); color: var(--fg); }
+.head-actions { display: flex; gap: 8px; align-items: center; }
+.btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--line-2); background: var(--surface); color: var(--fg); font-weight: 500; white-space: nowrap; }
+.btn:hover { border-color: var(--accent); }
+.btn.primary { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); font-weight: 600; }
+.btn.primary:hover { filter: brightness(1.08); }
+.btn.ghost { background: transparent; }
+.btn:disabled { opacity: .5; cursor: default; }
+.btn svg { width: 16px; height: 16px; }
+.btn .n { background: var(--accent); color: var(--accent-fg); border-radius: 999px; min-width: 20px; height: 20px; display: inline-grid; place-items: center; font-size: .72rem; font-weight: 700; padding-inline: 5px; }
+#btn-filter { display: none; }
+
+/* Profile switch and the card meter: what is on the card after the changes */
+.selbar { background: var(--bg-2); border-bottom: 1px solid var(--line); }
+.selbar-in { max-width: 1480px; margin-inline: auto; padding-block: 10px 12px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 24px; align-items: center; }
+.meter { display: grid; gap: 6px; min-width: 0; }
+.meter-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 16px; align-items: center; }
+.who { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; min-width: 0; }
+.profiles { display: inline-flex; padding: 3px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line-2); }
+.profiles button { border: 0; background: transparent; color: var(--muted); padding: 3px 14px; border-radius: 999px; font-family: var(--font-display); font-weight: 700; font-size: .95rem; }
+.profiles button:hover { color: var(--fg); }
+.profiles button[aria-checked="true"] { background: var(--fg); color: var(--bg); }
+.who-sub { font-size: .8rem; color: var(--muted); display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; min-width: 0; }
+.who-sub label { display: inline-flex; align-items: center; gap: 6px; }
+.who-sub select { padding: 2px 6px; border-radius: 6px; border: 1px solid var(--line-2); background: var(--surface); color: var(--fg); font-size: .8rem; }
+.meter-sum { font-size: .9rem; }
+.meter-sum b { font-weight: 600; }
+.meter-sum .state { color: var(--muted); margin-left: 8px; font-size: .8rem; }
+.meter-sum .state.warn { color: var(--warn); } .meter-sum .state.bad { color: var(--bad); }
+.track { position: relative; height: 12px; border-radius: 6px; background: var(--track); overflow: hidden; display: flex; }
+.track i { display: block; height: 100%; transition: width .25s ease; }
+.track .base, .sw.base { background-color: var(--base); } .track .f3, .sw.f3 { background-color: var(--n3ds); } .track .fd, .sw.fd { background-color: var(--ds); }
+.track .new { background-image: repeating-linear-gradient(135deg, transparent 0 3px, var(--hatch) 3px 6px); }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: .76rem; color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend i { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+.legend .sw.free { background: var(--track); box-shadow: inset 0 0 0 1px var(--line-2); }
+.legend b { color: var(--fg); font-weight: 600; }
+.legend em { font-style: normal; color: var(--fg); }
+.sel-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: end; }
+.changes { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: .82rem; color: var(--muted); }
+.changes b { color: var(--fg); font-weight: 600; }
+.save { font-size: .76rem; color: var(--muted); }
+.copied { font-size: .82rem; color: var(--ok); }
+#copy-fallback { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Presets */
+.presets { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding-block: 12px; max-width: 1480px; margin-inline: auto; }
+.presets::-webkit-scrollbar { display: none; }
+.chip { flex: 0 0 auto; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line-2); background: transparent; color: var(--muted); font-size: .85rem; font-weight: 500; }
+.chip:hover { color: var(--fg); border-color: var(--fg); }
+.chip.on { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+
+/* Body: rail + grid */
+.main { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 28px; max-width: 1480px; margin-inline: auto; padding-block: 20px 72px; }
+.rail { position: sticky; top: calc(env(safe-area-inset-top, 0px) + var(--head-h, 200px) + 20px); align-self: start; max-height: calc(100vh - env(safe-area-inset-top, 0px) - var(--head-h, 200px) - 40px); overflow-y: auto; scrollbar-width: thin; padding-right: 6px; display: grid; gap: 16px; }
+.facet { display: grid; gap: 4px; }
+.facet h3 { font-size: .72rem; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); font-family: var(--font-body); font-weight: 600; display: flex; justify-content: space-between; align-items: baseline; padding-inline: 8px; }
+.facet h3 button { border: 0; background: none; color: var(--accent); font-size: .72rem; letter-spacing: 0; text-transform: none; padding: 0; }
+.opt { display: grid; grid-template-columns: 16px 1fr auto; align-items: center; gap: 10px; padding: 4px 8px; border-radius: 8px; cursor: pointer; color: var(--fg); user-select: none; }
+.opt:hover { background: var(--surface); }
+.opt input { margin: 0; width: 15px; height: 15px; accent-color: var(--accent); }
+.opt .lbl { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .9rem; }
+.opt .cnt { font-size: .74rem; color: var(--faint); }
+.opt.zero { color: var(--faint); }
+.opt .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 6px; vertical-align: middle; }
+.rail-foot .btn { width: 100%; justify-content: center; }
+
+/* Toolbar */
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-bottom: 12px; }
+.count { font-family: var(--font-display); font-weight: 700; font-size: 1.15rem; }
+.count small { font-family: var(--font-body); font-weight: 400; font-size: .85rem; color: var(--muted); margin-left: 8px; }
+.tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.sort { display: flex; align-items: center; gap: 8px; font-size: .85rem; color: var(--muted); }
+.sort select { padding: 6px 30px 6px 10px; border-radius: 8px; border: 1px solid var(--line-2); background: var(--surface); color: var(--fg); appearance: none; -webkit-appearance: none; background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%); background-position: calc(100% - 15px) 50%, calc(100% - 10px) 50%; background-size: 5px 5px; background-repeat: no-repeat; }
+.active-filters { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.active-filters .tag { display: inline-flex; align-items: center; gap: 6px; padding: 3px 8px 3px 10px; border-radius: 999px; background: var(--accent-soft); color: var(--fg); font-size: .78rem; border: 0; }
+.active-filters .tag span { opacity: .7; }
+.active-filters .tag:hover span { opacity: 1; color: var(--bad); }
+
+/* Grid */
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(164px, 1fr)); gap: 22px 16px; }
+.card { position: relative; display: grid; gap: 8px; text-align: left; background: none; border: 0; padding: 0; color: inherit; min-width: 0; align-content: start; }
+.cover { position: relative; aspect-ratio: 8 / 9; max-width: 100%; border-radius: 6px; background: var(--surface); overflow: hidden; box-shadow: 0 6px 18px rgba(0,0,0,.25); transition: transform .18s ease, box-shadow .18s ease; cursor: pointer; }
+.card:hover .cover { transform: translateY(-3px); box-shadow: var(--shadow); }
+.card.add .cover { outline: 3px solid var(--accent); outline-offset: 0; }
+.card.rm .cover { outline: 3px dashed var(--bad); outline-offset: 0; }
+.card.rm .cover img, .card.rm .cover .ph { opacity: .4; }
+.cover img { width: 100%; height: 100%; object-fit: contain; display: block; background: var(--surface-2); }
+.cover .ph { position: absolute; inset: 0; display: grid; align-content: end; padding: 12px; background: linear-gradient(160deg, var(--surface-2), var(--surface)); color: var(--muted); font-family: var(--font-display); font-weight: 700; font-size: .95rem; line-height: 1.2; }
+.cover .ph small { font-family: var(--font-mono); font-weight: 400; font-size: .7rem; color: var(--faint); margin-top: 4px; }
+.sys { position: absolute; top: 8px; left: 8px; font-family: var(--font-mono); font-size: .64rem; font-weight: 600; letter-spacing: .04em; padding: 2px 6px; border-radius: 4px; background: var(--n3ds); color: var(--accent-fg); pointer-events: none; }
+.sys.ds { background: var(--ds); color: var(--ds-fg); }
+.tick { position: absolute; top: 6px; right: 6px; width: 28px; height: 28px; border-radius: 50%; background: rgba(0,0,0,.45); border: 2px solid rgba(255,255,255,.7); display: grid; place-items: center; color: transparent; pointer-events: none; }
+.tick svg { width: 16px; height: 16px; }
+.card.inst .tick { background: var(--fg); border-color: var(--fg); color: var(--bg); }
+.card.add .tick { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+.card.rm .tick { background: var(--bad); border-color: var(--bad); color: var(--bad-fg); }
+.info { position: absolute; bottom: 8px; right: 8px; width: 28px; height: 28px; border-radius: 50%; border: 0; background: rgba(0,0,0,.55); color: #fff; font-family: var(--font-display); font-weight: 800; font-size: .9rem; display: grid; place-items: center; opacity: 0; transition: opacity .15s; }
+.card:hover .info, .card:focus-within .info { opacity: 1; }
+.oncard { position: absolute; bottom: 8px; left: 8px; font-size: .62rem; font-weight: 600; padding: 2px 7px; border-radius: 999px; background: rgba(0,0,0,.6); color: #fff; letter-spacing: .03em; pointer-events: none; }
+.oncard.new { background: var(--accent); color: var(--accent-fg); }
+.oncard.rm { background: var(--bad); color: var(--bad-fg); }
+.meta { display: grid; gap: 3px; min-width: 0; }
+.title { font-family: var(--font-display); font-weight: 700; font-size: .96rem; line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.line { font-size: .76rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; justify-content: space-between; gap: 8px; }
+.line .sz { flex: 0 0 auto; color: var(--fg); }
+.line .yg { display: flex; gap: 8px; min-width: 0; overflow: hidden; }
+.line .yg span:last-child { overflow: hidden; text-overflow: ellipsis; }
+.badges { display: flex; flex-wrap: wrap; gap: 4px; }
+.b { font-size: .66rem; line-height: 1.5; padding: 1px 6px; border-radius: 4px; border: 1px solid var(--line-2); color: var(--muted); white-space: nowrap; letter-spacing: .02em; }
+.b.coop { border-color: var(--ok); color: var(--ok); }
+.b.vs { border-color: var(--warn); color: var(--warn); }
+.b.online { border-color: var(--accent); color: var(--accent); }
+.b.dl { color: var(--fg); }
+.b.friend { background: var(--surface-2); color: var(--fg); }
+.empty { padding: 60px 20px; text-align: center; color: var(--muted); display: grid; gap: 10px; justify-items: center; }
+.empty h3 { font-size: 1.3rem; color: var(--fg); }
+
+/* Dialogs */
+dialog { border: 0; padding: 0; background: transparent; color: inherit; max-width: none; max-height: none; }
+dialog::backdrop { background: rgba(5,7,10,.72); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.sheet { width: min(560px, calc(100vw - 24px)); max-height: calc(100vh - 24px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); margin: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 20px; display: grid; gap: 16px; overflow-y: auto; box-shadow: var(--shadow); }
+.sheet-head { display: flex; justify-content: space-between; align-items: start; gap: 12px; }
+.sheet-head h2 { font-size: 1.3rem; font-weight: 800; line-height: 1.15; }
+.close { flex: 0 0 auto; width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--line-2); background: var(--surface-2); display: grid; place-items: center; }
+.close svg { width: 16px; height: 16px; }
+.sheet .rail { position: static; max-height: none; }
+.detail { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 18px; align-items: start; }
+.detail .cover { cursor: default; box-shadow: var(--shadow); }
+.facts { display: grid; gap: 6px; font-size: .86rem; margin: 0; }
+.facts div { display: grid; grid-template-columns: 92px 1fr; gap: 8px; }
+.facts dt { color: var(--muted); } .facts dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.eyebrow { font-size: .74rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 4px; }
+.mp { display: grid; gap: 8px; padding: 12px 14px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--line); }
+.mp h3 { font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-family: var(--font-body); font-weight: 600; display: flex; gap: 8px; align-items: center; }
+.mp h3 .u { color: var(--warn); }
+.mp .row { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: .88rem; }
+.mp .row span::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--ok); margin-right: 7px; vertical-align: 1px; }
+.mp .row span.no::before { background: var(--line-2); } .mp .row span.no { color: var(--muted); }
+.mp .row span.warn::before { background: var(--warn); }
+.mp .note { font-size: .82rem; color: var(--muted); }
+.d-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.help { display: grid; gap: 10px; font-size: .9rem; color: var(--muted); }
+.help b { color: var(--fg); } .help p { margin: 0; }
+pre.list { margin: 0; padding: 12px; background: var(--bg-2); border: 1px solid var(--line); border-radius: 10px; font-family: var(--font-mono); font-size: .78rem; line-height: 1.5; white-space: pre-wrap; max-height: 50vh; overflow: auto; color: var(--fg); }
+
+@media (max-width: 960px) {
+  .head-in { grid-template-columns: 1fr auto; }
+  .brand { grid-column: 1 / -1; }
+  .selbar-in { grid-template-columns: 1fr; }
+  .sel-actions { justify-content: start; }
+  .main { grid-template-columns: minmax(0, 1fr); }
+  .rail.side { display: none; }
+  #btn-filter { display: inline-flex; }
+}
+@media (max-width: 600px) {
+  .detail { grid-template-columns: 1fr; }
+  .detail .cover { max-width: 180px; }
+}
+@media (max-width: 480px) {
+  .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 12px; }
+  .brand h1 { font-size: 1.15rem; }
+  .head-actions .btn .txt { display: none; }
+  .head-actions .btn { padding: 8px 10px; }
+  .info { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) { .cover, .info, .track i { transition: none; } }
+</style>
+
+<header class="head">
+  <div class="head-in gutter">
+    <div class="brand">
+      <h1>Taschenbibliothek</h1>
+      <span class="sub" id="sub"></span>
+    </div>
+    <div class="search">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input type="search" id="q" placeholder="Titel, Studio, Genre, Code …" autocomplete="off" aria-label="Suche">
+      <button class="clear" id="q-clear" aria-label="Suche leeren" hidden><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </div>
+    <div class="head-actions">
+      <button class="btn" id="btn-filter" aria-label="Filter"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M7 12h10M10 18h4"/></svg><span class="txt">Filter</span><span class="n" id="filter-n" hidden>0</span></button>
+      <button class="btn" id="btn-random" title="Ein zufälliges Spiel aus der aktuellen Auswahl zeigen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1.2" fill="currentColor"/><circle cx="15.5" cy="8.5" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/><circle cx="8.5" cy="15.5" r="1.2" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.2" fill="currentColor"/></svg><span class="txt">Zufall</span></button>
+      <button class="btn" id="btn-help" aria-label="Hilfe">?</button>
+    </div>
+  </div>
+  <div class="selbar">
+    <div class="selbar-in gutter">
+      <div class="meter">
+        <div class="meter-head">
+          <div class="who">
+            <div class="profiles" id="profiles" role="radiogroup" aria-label="Profil"></div>
+            <span class="who-sub" id="who-sub"></span>
+          </div>
+          <span class="meter-sum mono"><b id="used-gb">0</b> von <span id="card-gb">0</span> GB belegt<span class="state" id="sel-state"></span></span>
+        </div>
+        <div class="track" aria-hidden="true"><i class="f3" id="f-3k"></i><i class="f3 new" id="f-3n"></i><i class="fd" id="f-dk"></i><i class="fd new" id="f-dn"></i><i class="base" id="f-o"></i></div>
+        <div class="legend" id="legend"></div>
+      </div>
+      <div class="sel-actions">
+        <span class="changes" id="changes"></span>
+        <button class="btn primary" id="btn-copy" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a1 1 0 0 1 1-1h10"/></svg>Änderungen kopieren</button>
+        <button class="btn ghost" id="btn-show-sel">Liste zeigen</button>
+        <button class="btn ghost" id="btn-clear-sel" disabled>Verwerfen</button>
+        <span class="save" id="save" role="status" aria-live="polite"></span>
+        <span class="copied" id="copy-status" role="status" aria-live="polite"></span>
+        <textarea id="copy-fallback" readonly tabindex="-1" aria-label="Änderungen als Text"></textarea>
+      </div>
+    </div>
+  </div>
+  <div class="presets gutter" id="presets" role="group" aria-label="Schnellfilter"></div>
+</header>
+
+<div class="main gutter">
+  <aside class="rail side" id="rail"></aside>
+  <section>
+    <div class="toolbar">
+      <div class="count" id="count"></div>
+      <div class="tools">
+        <button class="btn ghost" id="btn-sel-visible">Alle sichtbaren auswählen</button>
+        <button class="btn ghost" id="btn-unsel-visible">Sichtbare abwählen</button>
+        <label class="sort">Sortieren
+          <select id="sort">
+            <option value="title">Name A bis Z</option>
+            <option value="new">Neueste zuerst</option>
+            <option value="old">Älteste zuerst</option>
+            <option value="big">Grösste zuerst</option>
+            <option value="small">Kleinste zuerst</option>
+            <option value="players">Meiste Spieler</option>
+            <option value="random">Zufall</option>
+          </select>
+        </label>
+      </div>
+    </div>
+    <div class="active-filters" id="active"></div>
+    <div class="grid" id="grid"></div>
+    <div class="empty" id="empty" hidden>
+      <h3>Nichts gefunden</h3>
+      <p>Mit diesen Filtern bleibt kein Spiel übrig.</p>
+      <button class="btn" id="btn-reset-empty">Filter zurücksetzen</button>
+    </div>
+  </section>
+</div>
+
+<dialog id="detail" closedby="any" aria-label="Spieldetails"><div class="sheet" id="detail-box"></div></dialog>
+<dialog id="filter-sheet" closedby="any" aria-label="Filter">
+  <div class="sheet">
+    <div class="sheet-head"><h2>Filter</h2><button class="close" id="sheet-close" aria-label="Schliessen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <div class="rail" id="rail-sheet"></div>
+    <button class="btn primary" id="sheet-apply">Spiele zeigen</button>
+  </div>
+</dialog>
+<dialog id="list" closedby="any" aria-label="Änderungen als Liste">
+  <div class="sheet">
+    <div class="sheet-head"><h2 id="list-title">Änderungen</h2><button class="close" id="list-close" aria-label="Schliessen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <pre class="list" id="list-text"></pre>
+    <div class="d-actions"><button class="btn primary" id="list-copy">Änderungen kopieren</button><span class="copied" id="list-status" role="status" aria-live="polite"></span></div>
+  </div>
+</dialog>
+<dialog id="help" closedby="any" aria-label="Hilfe">
+  <div class="sheet">
+    <div class="sheet-head"><h2>So funktioniert die Bibliothek</h2><button class="close" id="help-close" aria-label="Schliessen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <div class="help">
+      <p><b>Was drin ist:</b> jedes 3DS- und DS-Spiel deiner Sammlung. Cover kommen live von GameTDB.</p>
+      <p><b>Profile:</b> jedes Profil hat eine eigene Karte und eigene Änderungen. Was installiert ist, kommt aus einem Scan der Karte über FTP; der Stand steht neben dem Namen. Ohne Scan ist nichts installiert, dann die Kartengrösse von Hand wählen.</p>
+      <p><b>Auswählen:</b> installierte Spiele sind schon abgehakt. Ein Klick auf ein anderes Cover nimmt es neu dazu, ein Klick auf ein installiertes merkt es zum Entfernen vor, noch ein Klick nimmt das zurück. Die Änderungen gehören zum Profil und sind auf jedem Gerät gleich. "Änderungen kopieren" legt die Liste in die Zwischenablage. Das "i" zeigt die Fakten zu einem Spiel.</p>
+      <p><b>Speicher:</b> die Leiste zeigt die Karte nach den Änderungen. 3DS sind Spiele mit Updates und DLC, DS die ROMs mit Spielständen, Andere sind System, Apps, Homebrew und Backups. Schraffiert ist, was neu dazukommt. Bei installierten Spielen ist die Grösse auf der Karte gemessen, sonst sind es CIA-Grössen und ungetrimmte ROMs. "Liste zeigen" nennt auch, was auf der Karte liegt, aber nicht in der Bibliothek steht.</p>
+      <p><b>Koop</b> heisst gemeinsam gegen das Spiel, <b>VS</b> gegeneinander. <b>Download Play</b> heisst: einer hat das Spiel, die anderen laden es lokal. Ohne Download Play braucht jeder eine Kopie.</p>
+      <p><b>Online:</b> 3DS-Spiele laufen nur noch über Pretendo (öffentlich, nur Tester oder in Arbeit), DS-Spiele über Wiimmfi. DS-Spiele im DS-Modus brauchen offenes oder WEP-WLAN, nur DSi-Enhanced-Titel können WPA2. "Server abgeschaltet" heisst: Nintendo aus und nichts Bekanntes auf Pretendo.</p>
+      <p><b>Freund hat es:</b> das Spiel liegt auch auf der Karte deines Freundes.</p>
+      <p><b>Herkunft:</b> "Modul" heisst, das Spiel gab es als Cartridge, die CIA ist die eShop-Fassung davon. "eShop-Original" ist nur als Download erschienen und fürs 3DS gemacht. "eShop-Port" ist ein Download-Titel, der zuerst woanders erschien (SEGA 3D Classics, Cave Story, VVVVVV). Die Einteilung der Download-Titel ist von Hand, GameTDB kennt sie nicht.</p>
+      <p><b>Unsicher:</b> bei ein paar Spielen widersprechen sich GameTDB und mein Wissen zum Mehrspieler, die tragen ein Fragezeichen.</p>
+    </div>
+  </div>
+</dialog>
+
+<script>
+const GAMES = __GAMES__;
+const FAT_SHARE = 0.977;                // a FAT32 card reports about 97.7 % of its nominal size
+const CARD_SIZES = [32, 64, 128, 256, 512];
+const FALLBACK_PROFILES = __PROFILES__;  // profiles/<id>.json of the data dir, for a page without its database
+const ONLINE_LABEL = { public: 'Online über Pretendo', tester: 'Pretendo, nur Tester', dev: 'Pretendo in Arbeit', wiimmfi: 'Online über Wiimmfi', dead: 'Server abgeschaltet' };
+
+function family(g) {
+  const s = (g.genre_de || '').toLowerCase();
+  if (/rpg|rollenspiel|dungeon|roguelike/.test(s)) return 'Rollenspiel';
+  if (/jump|plattform|metroidvania|run 'n' gun/.test(s)) return 'Plattformer';
+  if (/puzzle|rätsel|gehirn|brain/.test(s)) return 'Puzzle und Rätsel';
+  if (/visual novel/.test(s)) return 'Story und Visual Novel';
+  if (/taktik|strategie|tower defense/.test(s)) return 'Strategie';
+  if (/shooter|shmup|fps/.test(s)) return 'Shooter';
+  if (/rhythmus|musik/.test(s)) return 'Rhythmus und Musik';
+  if (/renn|sport|golf|tennis|fussball/.test(s)) return 'Rennen und Sport';
+  if (/party|minispiel|brettspiel|arcade|sammlung/.test(s)) return 'Party und Arcade';
+  if (/simulation|farming|lebens/.test(s)) return 'Simulation';
+  if (/fighting|kampf|beat/.test(s)) return 'Kampfspiel';
+  if (/horror/.test(s)) return 'Horror';
+  if (/adventure|action|stealth|flug/.test(s)) return 'Action und Adventure';
+  return 'Sonstiges';
+}
+const playersBucket = g => g.local < 2 ? 'Solo' : g.local === 2 ? '2 Spieler' : g.local <= 4 ? '3 bis 4 Spieler' : '5 und mehr';
+const eraBucket = g => { const y = g.year || 0; return y <= 2007 ? 'bis 2007' : y <= 2010 ? '2008 bis 2010' : y <= 2013 ? '2011 bis 2013' : y <= 2016 ? '2014 bis 2016' : '2017 und später'; };
+const sizeBucket = g => g.size < 100e6 ? 'unter 100 MB' : g.size < 1e9 ? '100 MB bis 1 GB' : g.size < 2e9 ? '1 bis 2 GB' : 'über 2 GB';
+const pegiBucket = g => g.rating ? 'PEGI ' + g.rating : 'ohne Angabe';
+const fmtGB = b => (b / 1e9).toFixed(b >= 10e9 ? 0 : 1).replace('.', ',');
+const fmtSize = b => b >= 1e9 ? fmtGB(b) + ' GB' : Math.max(1, Math.round(b / 1e6)) + ' MB';
+const fmtDate = s => { try { return new Date(s + 'T12:00:00').toLocaleDateString('de-CH', { day: 'numeric', month: 'long', year: 'numeric' }); } catch (e) { return s; } };
+const byTitle = (a, b) => a.title.localeCompare(b.title, 'de');
+const sum = (list, f) => list.reduce((a, x) => a + f(x), 0);
+const pubCounts = new Map(); for (const g of GAMES) pubCounts.set(g.pub, (pubCounts.get(g.pub) || 0) + 1);
+const TOP_PUBS = [...pubCounts.entries()].filter(([p, n]) => p && n >= 3).sort((a, b) => b[1] - a[1]).map(x => x[0]);
+for (const g of GAMES) { g.fam = family(g); g.pb = playersBucket(g); g.era = eraBucket(g); g.sb = sizeBucket(g); g.pegi = pegiBucket(g); g.pubb = TOP_PUBS.includes(g.pub) ? g.pub : 'Andere'; g.search = [g.title, g.title_en, g.dev, g.pub, g.genre_de, g.kind, ...(g.genres || []), ...g.versions.map(v => v.code), g.tid || ''].join(' ').toLowerCase(); }
+const byId = new Map(GAMES.map(g => [g.id, g]));
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+// ---- profiles (written by Claude from a card scan) and their changes (written here), both in the artifact's database
+let db = null, dbState = 'loading';      // loading | ready | slow | offline
+const profiles = new Map();              // profiles/<id>: name, console, card_bytes, scanned, b3ds, bds, other_bytes, installed {gameId: bytes}, extra
+const picks = new Map();                 // picks/<id>: add and remove (game ids), card_gb for a card without a scan
+const dirty = new Set(), retried = new Set(); let writing = null, saveMsg = '';
+const hashId = () => decodeURIComponent(location.hash.slice(1)).toLowerCase();
+let pid = hashId() || (() => { try { return localStorage.getItem('tb.profile'); } catch (e) { return null; } })() || FALLBACK_PROFILES[0].id;
+const prof = () => profiles.get(pid) || null;
+const pk = (id = pid) => { if (!picks.has(id)) picks.set(id, { add: new Set(), remove: new Set(), card_gb: null }); return picks.get(id); };
+const instBytes = g => { const p = prof(); return p && p.installed ? p.installed[g.id] : undefined; };
+const inst = g => instBytes(g) !== undefined;
+const sizeOf = g => inst(g) ? instBytes(g) : g.size;
+const isAdd = g => !inst(g) && pk().add.has(g.id);
+const isRm = g => inst(g) && pk().remove.has(g.id);
+const cardState = g => inst(g) ? (isRm(g) ? 'rm' : 'inst') : (isAdd(g) ? 'add' : '');
+const cardBytes = () => { const p = prof(); return p && p.card_bytes ? p.card_bytes : Math.round((pk().card_gb || 128) * 1e9 * FAT_SHARE); };
+const profileList = () => profiles.size ? [...profiles.entries()].map(([id, p]) => ({ id, name: p.name || id })).sort((a, b) => a.name.localeCompare(b.name, 'de')) : FALLBACK_PROFILES;
+
+function changed(id = pid) {
+  if (!db) { saveMsg = 'Nicht gespeichert: ohne Anmeldung bei claude.ai gilt die Auswahl nur bis zum Neuladen'; renderSave(); return; }
+  dirty.add(id); saveMsg = ''; renderSave();
+  clearTimeout(changed.t); changed.t = setTimeout(flush, 400);
+}
+async function flush() {
+  if (!db || writing) return;
+  const id = dirty.values().next().value; if (id === undefined) return;
+  dirty.delete(id); writing = id;
+  const s = pk(id), p = profiles.get(id), has = gid => !!(p && p.installed && p.installed[gid] !== undefined);
+  const body = { add: [...s.add].filter(g => !has(g)), remove: [...s.remove].filter(has), card_gb: s.card_gb ?? null, updated: new Date().toISOString() };
+  try { await db.doc('picks/' + id).set(body); retried.delete(id); saveMsg = 'Gespeichert'; }
+  catch (e) {
+    const code = e && e.code;
+    if ((code === 'unavailable' || code === 'resource_exhausted') && !retried.has(id)) { retried.add(id); dirty.add(id); setTimeout(flush, 1500 + Math.random() * 1500); saveMsg = 'Speichere …'; }
+    else if (code === 'invalid_argument') saveMsg = 'Nicht gespeichert: du kannst diese Seite nur ansehen';
+    else saveMsg = 'Nicht gespeichert, die Seite bitte neu laden';
+  }
+  writing = null; renderSave();
+  if (dirty.size) flush();
+}
+async function connect() {
+  if (!window.claude || !window.claude.use) { dbState = 'offline'; render(); return; }
+  try { db = await window.claude.use('db'); } catch (e) { db = null; }
+  if (!db) { dbState = 'offline'; render(); return; }
+  const slow = setTimeout(() => { if (dbState === 'loading') { dbState = 'slow'; renderMeter(); } }, 10000);
+  db.collection('profiles').onSnapshot(snap => {
+    profiles.clear(); for (const d of snap.docs) profiles.set(d.id, d.data());
+    if (!snap.metadata.fromCache) { dbState = 'ready'; clearTimeout(slow); if (profiles.size && !profiles.has(pid)) pid = profileList()[0].id; }
+    render();
+  }, () => { dbState = 'offline'; clearTimeout(slow); render(); });
+  db.collection('picks').onSnapshot(snap => {
+    let mine = false;
+    for (const d of snap.docs) {
+      if (dirty.has(d.id) || writing === d.id) continue;   // a local edit is on its way and wins
+      const v = d.data();
+      picks.set(d.id, { add: new Set(v.add || []), remove: new Set(v.remove || []), card_gb: v.card_gb ?? null });
+      if (d.id === pid) mine = true;
+    }
+    if (mine) render();
+  }, () => {});
+}
+function setProfile(id) {
+  if (!id || id === pid) return;
+  pid = id; try { localStorage.setItem('tb.profile', id); } catch (e) {}
+  if (hashId() !== id) location.hash = id;
+  render();
+}
+window.addEventListener('hashchange', () => { const id = hashId(); if (id && id !== pid) { pid = id; render(); } });
+
+// ---- facets
+const FACETS = [
+  { key: 'sys', title: 'System', get: g => g.sys, order: ['3DS', 'DS'], dot: v => v === 'DS' ? 'var(--ds)' : 'var(--n3ds)' },
+  { key: 'card', title: 'Karte', multi: true, get: g => { const a = [inst(g) ? 'Installiert' : 'Nicht installiert']; if (isAdd(g)) a.push('Neu ausgewählt'); if (isRm(g)) a.push('Wird entfernt'); return a; }, order: ['Installiert', 'Nicht installiert', 'Neu ausgewählt', 'Wird entfernt'] },
+  { key: 'kind', title: 'Herkunft', get: g => g.kind, order: ['Modul', 'eShop-Original', 'eShop-Port', 'Virtual Console'] },
+  { key: 'mp', title: 'Zusammen spielen', multi: true, get: g => { const a = []; if (g.local >= 2) a.push('Lokal zu zweit oder mehr'); if (g.coop) a.push('Koop'); if (g.vs) a.push('Gegeneinander'); if (g.dl) a.push('Download Play'); if (g.online === 'public' || g.online === 'wiimmfi') a.push('Online spielbar'); if (g.friend) a.push('Freund hat es'); if (g.local < 2) a.push('Nur allein'); return a; }, order: ['Lokal zu zweit oder mehr', 'Koop', 'Gegeneinander', 'Download Play', 'Online spielbar', 'Freund hat es', 'Nur allein'] },
+  { key: 'pb', title: 'Spieler lokal', get: g => g.pb, order: ['Solo', '2 Spieler', '3 bis 4 Spieler', '5 und mehr'] },
+  { key: 'fam', title: 'Genre', get: g => g.fam, byCount: true },
+  { key: 'era', title: 'Erscheinungsjahr', get: g => g.era, order: ['bis 2007', '2008 bis 2010', '2011 bis 2013', '2014 bis 2016', '2017 und später'] },
+  { key: 'sb', title: 'Grösse', get: g => g.sb, order: ['unter 100 MB', '100 MB bis 1 GB', '1 bis 2 GB', 'über 2 GB'] },
+  { key: 'pubb', title: 'Publisher', get: g => g.pubb, order: [...TOP_PUBS, 'Andere'] },
+  { key: 'pegi', title: 'Altersfreigabe', get: g => g.pegi, order: ['PEGI 3', 'PEGI 7', 'PEGI 12', 'PEGI 16', 'PEGI 18', 'ohne Angabe'] },
+  { key: 'misc', title: 'Sonstiges', multi: true, get: g => { const a = []; if (g.de) a.push('Auf Deutsch'); if (g.versions.length > 1) a.push('Mehrere Versionen'); if (g.mp_u) a.push('Mehrspieler unsicher'); if (g.new3ds) a.push('Nur New 3DS'); if (g.dsi) a.push('DSi-erweitert'); return a; }, order: ['Auf Deutsch', 'Mehrere Versionen', 'Mehrspieler unsicher', 'Nur New 3DS', 'DSi-erweitert'] },
+];
+const PRESETS = [
+  { label: 'Alle', f: {} },
+  { label: '3DS', f: { sys: ['3DS'] } },
+  { label: 'DS', f: { sys: ['DS'] } },
+  { label: 'Installiert', f: { card: ['Installiert'] } },
+  { label: 'Nicht installiert', f: { card: ['Nicht installiert'] } },
+  { label: 'Neu ausgewählt', f: { card: ['Neu ausgewählt'] } },
+  { label: 'Wird entfernt', f: { card: ['Wird entfernt'] } },
+  { label: 'Zusammen spielen', f: { mp: ['Lokal zu zweit oder mehr'] } },
+  { label: 'Mit dem Freund', f: { mp: ['Freund hat es', 'Lokal zu zweit oder mehr'] } },
+  { label: 'Koop', f: { mp: ['Koop'] } },
+  { label: 'Online', f: { mp: ['Online spielbar'] } },
+  { label: 'Einer hat das Spiel', f: { mp: ['Download Play'] } },
+];
+
+// ---- per-browser conveniences: filters and sort
+let state = { q: '', sort: 'title', f: {} };
+try { const s = JSON.parse(localStorage.getItem('tb.state') || 'null'); if (s && s.f) { state.sort = s.sort || 'title'; state.f = Object.fromEntries(Object.entries(s.f).filter(([k]) => FACETS.some(f => f.key === k)).map(([k, v]) => [k, new Set(v)])); } } catch (e) {}
+const saveState = () => { try { localStorage.setItem('tb.state', JSON.stringify({ sort: state.sort, f: Object.fromEntries(Object.entries(state.f).map(([k, v]) => [k, [...v]])) })); } catch (e) {} };
+
+function matches(g, skipKey) {
+  if (state.q) { const terms = state.q.toLowerCase().split(/\s+/).filter(Boolean); if (!terms.every(t => g.search.includes(t))) return false; }
+  for (const f of FACETS) {
+    if (f.key === skipKey) continue;
+    const s = state.f[f.key]; if (!s || s.size === 0) continue;
+    const v = f.get(g);
+    if (f.multi) { if (![...s].every(x => v.includes(x))) return false; }
+    else if (!s.has(v)) return false;
+  }
+  return true;
+}
+let seed = Date.now() % 2147483647 || 1;
+const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+let shuffleKey = null, shuffled = new Map();
+function sorted(list) {
+  switch (state.sort) {
+    case 'new': return list.sort((a, b) => (b.year || 0) - (a.year || 0) || byTitle(a, b));
+    case 'old': return list.sort((a, b) => (a.year || 0) - (b.year || 0) || byTitle(a, b));
+    case 'big': return list.sort((a, b) => sizeOf(b) - sizeOf(a) || byTitle(a, b));
+    case 'small': return list.sort((a, b) => sizeOf(a) - sizeOf(b) || byTitle(a, b));
+    case 'players': return list.sort((a, b) => (b.local || 1) - (a.local || 1) || byTitle(a, b));
+    case 'random': if (shuffleKey !== 'random') { shuffleKey = 'random'; shuffled = new Map(GAMES.map(g => [g.id, rnd()])); } return list.sort((a, b) => shuffled.get(a.id) - shuffled.get(b.id));
+    default: return list.sort(byTitle);
+  }
+}
+let current = [];
+
+// ---- covers: GameTDB art, published beside this page as covers/<id>.jpg
+const coverHtml = (g) => g.cover ? `<img src="covers/${g.id}.jpg" alt="" loading="lazy" decoding="async" data-id="${g.id}" onerror="coverFail(this)">` : `<div class="ph">${esc(g.title)}<small>kein Cover bei GameTDB</small></div>`;
+window.coverFail = function (img) { const g = byId.get(img.dataset.id); const ph = document.createElement('div'); ph.className = 'ph'; ph.innerHTML = `${esc(g.title)}<small>Cover fehlt</small>`; img.replaceWith(ph); };
+
+// ---- render
+function badges(g) {
+  const b = [];
+  if (g.coop) b.push('<span class="b coop">Koop</span>');
+  if (g.vs) b.push('<span class="b vs">VS</span>');
+  if (g.dl) b.push('<span class="b dl">Download Play</span>');
+  if (g.online === 'public' || g.online === 'wiimmfi') b.push('<span class="b online">Online</span>');
+  if (g.friend) b.push('<span class="b friend">Freund</span>');
+  if (g.mp_u) b.push('<span class="b">Mehrspieler ?</span>');
+  return b.join('');
+}
+const CHIP = { inst: '<span class="oncard">Installiert</span>', add: '<span class="oncard new">Neu</span>', rm: '<span class="oncard rm">Wird entfernt</span>', '': '' };
+const PICK_LABEL = { inst: 'installiert, zum Entfernen vormerken', rm: 'wird entfernt, doch behalten', add: 'neu ausgewählt, wieder abwählen', '': 'auswählen' };
+const CHECK = '<path d="m5 12 5 5L20 7"/>', CROSS = '<path d="M7 7l10 10M17 7 7 17"/>';
+function card(g) {
+  const st = cardState(g);
+  return `<article class="card ${st}" data-id="${g.id}">
+    <div class="cover" role="checkbox" tabindex="0" aria-checked="${st === 'inst' || st === 'add'}" aria-label="${esc(g.title)}: ${PICK_LABEL[st]}" data-pick="${g.id}">${coverHtml(g)}
+      <span class="sys ${g.sys === 'DS' ? 'ds' : ''}">${g.sys}</span>
+      <span class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">${st === 'rm' ? CROSS : CHECK}</svg></span>
+      ${CHIP[st]}
+      <button class="info" data-info="${g.id}" aria-label="Details zu ${esc(g.title)}">i</button>
+    </div>
+    <div class="meta">
+      <div class="title">${esc(g.title)}</div>
+      <div class="line"><span class="yg">${g.year ? `<span>${g.year}</span>` : ''}${g.genre_de ? `<span>${esc(g.genre_de)}</span>` : ''}</span><span class="sz mono">${fmtSize(sizeOf(g))}</span></div>
+      <div class="badges">${badges(g)}</div>
+    </div>
+  </article>`;
+}
+function render() {
+  const list = sorted(GAMES.filter(g => matches(g)));
+  current = list;
+  $('grid').innerHTML = list.map(card).join('');
+  $('empty').hidden = list.length > 0;
+  const n3 = list.filter(g => g.sys === '3DS').length, nd = list.length - n3;
+  $('count').innerHTML = `${list.length} von ${GAMES.length} Spielen<small>${n3} 3DS, ${nd} DS, ${fmtGB(sum(list, sizeOf))} GB</small>`;
+  renderRail($('rail')); renderRail($('rail-sheet')); renderActive(); renderPresets(); renderMeter();
+  const n = Object.values(state.f).reduce((a, s) => a + s.size, 0) + (state.q ? 1 : 0);
+  $('filter-n').hidden = n === 0; $('filter-n').textContent = n;
+  saveState();
+}
+function tally() {
+  const p = prof() || {};
+  const t = { k3: p.b3ds || 0, kd: p.bds || 0, n3: 0, nd: 0, r: 0, o: p.other_bytes || 0, i3: 0, id: 0, add: [], rm: [] };
+  for (const g of GAMES) {
+    if (inst(g)) {
+      if (g.sys === '3DS') t.i3++; else t.id++;
+      if (isRm(g)) { const b = instBytes(g); if (g.sys === '3DS') t.k3 -= b; else t.kd -= b; t.r += b; t.rm.push(g); }
+    } else if (isAdd(g)) { if (g.sys === '3DS') t.n3 += g.size; else t.nd += g.size; t.add.push(g); }
+  }
+  t.card = cardBytes(); t.used = t.k3 + t.kd + t.n3 + t.nd + t.o; t.free = t.card - t.used;
+  return t;
+}
+function renderMeter() {
+  const p = prof(), t = tally();
+  $('profiles').innerHTML = profileList().map(x => `<button role="radio" aria-checked="${x.id === pid}" data-profile="${esc(x.id)}">${esc(x.name)}</button>`).join('');
+  let sub;
+  if (dbState === 'offline') sub = '<span>Kartenstand nicht erreichbar, die Profile brauchen eine Anmeldung bei claude.ai</span>';
+  else if (!p) sub = `<span>${dbState === 'slow' ? 'Kartenstand noch nicht erreichbar' : 'Lade Kartenstand …'}</span>`;
+  else if (p.scanned) sub = `<span>${esc(p.console || 'Karte')}, Scan vom ${fmtDate(p.scanned)}</span><span>${t.i3} 3DS und ${t.id} DS installiert</span>`;
+  else sub = '<span>Noch kein Scan der Karte</span>';
+  if (!(p && p.card_bytes)) sub += `<label>Karte <select id="card-size">${CARD_SIZES.map(n => `<option value="${n}" ${n === (pk().card_gb || 128) ? 'selected' : ''}>${n} GB</option>`).join('')}</select></label>`;
+  $('who-sub').innerHTML = sub;
+  $('used-gb').textContent = fmtGB(t.used); $('card-gb').textContent = fmtGB(t.card);
+  const pct = b => Math.max(0, Math.min(100, b / t.card * 100)) + '%';
+  $('f-3k').style.width = pct(t.k3); $('f-3n').style.width = pct(t.n3); $('f-dk').style.width = pct(t.kd); $('f-dn').style.width = pct(t.nd); $('f-o').style.width = pct(t.o);
+  const plus = b => b ? `<em class="mono">+${fmtGB(b)} neu</em>` : '';
+  $('legend').innerHTML = [
+    `<span><i class="sw f3"></i>3DS <b class="mono">${fmtGB(t.k3 + t.n3)} GB</b>${plus(t.n3)}</span>`,
+    `<span><i class="sw fd"></i>DS <b class="mono">${fmtGB(t.kd + t.nd)} GB</b>${plus(t.nd)}</span>`,
+    `<span><i class="sw base"></i>Andere <b class="mono">${fmtGB(t.o)} GB</b></span>`,
+    `<span><i class="sw free"></i>Frei <b class="mono">${t.free < 0 ? '−' : ''}${fmtGB(Math.abs(t.free))} GB</b></span>`,
+  ].join('');
+  const st = $('sel-state'); st.className = 'state'; st.textContent = '';
+  if (t.free < 0) { st.textContent = 'passt nicht'; st.classList.add('bad'); }
+  else if (t.free < 8e9) { st.textContent = 'knapp'; st.classList.add('warn'); }
+  const parts = [];
+  if (t.add.length) parts.push(`<span><b>${t.add.length}</b> neu, ${fmtSize(t.n3 + t.nd)}</span>`);
+  if (t.rm.length) parts.push(`<span><b>${t.rm.length}</b> entfernen, ${fmtSize(t.r)}</span>`);
+  $('changes').innerHTML = parts.length ? parts.join('') : '<span>Keine Änderungen</span>';
+  $('btn-copy').disabled = $('btn-clear-sel').disabled = parts.length === 0;
+  renderSave();
+}
+const renderSave = () => { $('save').textContent = saveMsg; };
+function renderRail(el) {
+  if (!el) return;
+  el.innerHTML = FACETS.map(f => {
+    const counts = new Map();
+    for (const g of GAMES) { if (!matches(g, f.key)) continue; const v = f.get(g); for (const x of (Array.isArray(v) ? v : [v])) counts.set(x, (counts.get(x) || 0) + 1); }
+    const all = new Map(); for (const g of GAMES) { const v = f.get(g); for (const x of (Array.isArray(v) ? v : [v])) all.set(x, (all.get(x) || 0) + 1); }
+    let values = f.order ? f.order.filter(v => all.has(v) || (state.f[f.key] && state.f[f.key].has(v))) : [...all.keys()].sort((a, b) => a.localeCompare(b, 'de'));
+    if (f.byCount) values.sort((a, b) => all.get(b) - all.get(a));
+    const s = state.f[f.key] || new Set();
+    return `<div class="facet"><h3>${f.title}${s.size ? `<button data-clear="${f.key}">leeren</button>` : ''}</h3>` + values.map(v => {
+      const n = counts.get(v) || 0; const on = s.has(v);
+      return `<label class="opt ${n === 0 && !on ? 'zero' : ''}"><input type="checkbox" data-facet="${f.key}" data-value="${esc(v)}" ${on ? 'checked' : ''}><span class="lbl">${f.dot ? `<span class="dot" style="background:${f.dot(v)}"></span>` : ''}${esc(v)}</span><span class="cnt mono">${n}</span></label>`;
+    }).join('') + '</div>';
+  }).join('') + `<div class="rail-foot"><button class="btn" data-reset>Alle Filter zurücksetzen</button></div>`;
+}
+function renderActive() {
+  const tags = [];
+  if (state.q) tags.push(`<button class="tag" data-rm="q">Suche: ${esc(state.q)} <span>✕</span></button>`);
+  for (const f of FACETS) for (const v of (state.f[f.key] || [])) tags.push(`<button class="tag" data-rm="${f.key}" data-v="${esc(v)}">${esc(v)} <span>✕</span></button>`);
+  $('active').innerHTML = tags.join('');
+}
+function presetActive(p) {
+  const keys = Object.keys(p.f); const selKeys = Object.keys(state.f).filter(k => state.f[k].size);
+  if (keys.length === 0) return selKeys.length === 0 && !state.q;
+  if (state.q || selKeys.length !== keys.length) return false;
+  return keys.every(k => { const s = state.f[k]; return s && s.size === p.f[k].length && p.f[k].every(v => s.has(v)); });
+}
+const renderPresets = () => { $('presets').innerHTML = PRESETS.map((p, i) => `<button class="chip ${presetActive(p) ? 'on' : ''}" data-preset="${i}">${p.label}</button>`).join(''); };
+function toggleFilter(key, value, on) { const s = state.f[key] || (state.f[key] = new Set()); if (on === undefined) on = !s.has(value); if (on) s.add(value); else s.delete(value); }
+function resetAll() { state.f = {}; state.q = ''; $('q').value = ''; $('q-clear').hidden = true; }
+
+// ---- changes: "on" means the game is on the card afterwards
+function setOn(g, on) {
+  const s = pk();
+  if (inst(g)) { if (on === undefined) on = s.remove.has(g.id); on ? s.remove.delete(g.id) : s.remove.add(g.id); }
+  else { if (on === undefined) on = !s.add.has(g.id); on ? s.add.add(g.id) : s.add.delete(g.id); }
+}
+function pick(id, on) {
+  const g = byId.get(id); if (!g) return;
+  setOn(g, on); changed();
+  if (state.f.card && state.f.card.size) { render(); return; }     // the list itself changes
+  const el = document.querySelector(`.card[data-id="${id}"]`);
+  if (el) { const focused = el.contains(document.activeElement); el.outerHTML = card(g); if (focused) document.querySelector(`.card[data-id="${id}"] .cover`).focus(); }
+  renderMeter(); renderRail($('rail')); renderRail($('rail-sheet')); renderPresets();
+}
+function changesText() {
+  const p = prof(), t = tally();
+  const out = [`${p ? p.name : pid}: Änderungen an der Karte${p && p.console ? ` (${p.console})` : ''}`, ''];
+  for (const sys of ['3DS', 'DS']) {
+    const part = t.add.filter(g => g.sys === sys).sort(byTitle); if (!part.length) continue;
+    out.push(`Neu installieren, ${sys} (${part.length}, ${fmtSize(sum(part, g => g.size))})`);
+    for (const g of part) out.push(`- ${g.title}`);
+    out.push('');
+  }
+  if (t.rm.length) {
+    out.push(`Entfernen (${t.rm.length}, ${fmtSize(t.r)})`);
+    for (const g of t.rm.sort(byTitle)) out.push(`- ${g.sys}: ${g.title}`);
+    out.push('');
+  }
+  if (!t.add.length && !t.rm.length) out.push('Keine Änderungen.', '');
+  out.push(`Danach belegt: ${fmtGB(t.used)} von ${fmtGB(t.card)} GB, frei ${t.free < 0 ? '−' : ''}${fmtGB(Math.abs(t.free))} GB`);
+  return out.join('\n');
+}
+function listText() {
+  const p = prof(); let s = changesText();
+  if (p && p.extra && p.extra.length) s += '\n\nAuf der Karte, aber nicht in der Bibliothek (zählt bei 3DS mit)\n' + p.extra.map(e => `- ${e.name} (${fmtSize(e.bytes)})`).join('\n');
+  return s;
+}
+async function copyChanges(statusEl) {
+  const text = changesText(); let ok = false;
+  try { await navigator.clipboard.writeText(text); ok = true; } catch (e) {}
+  if (!ok) { const ta = $('copy-fallback'); ta.value = text; ta.style.position = 'static'; ta.style.width = '100%'; ta.style.height = '8em'; ta.style.clip = 'auto'; ta.focus(); ta.select(); try { ok = document.execCommand('copy'); } catch (e) {} }
+  statusEl.textContent = ok ? 'Kopiert' : 'Kopieren blockiert, Text unten markieren';
+  setTimeout(() => { statusEl.textContent = ''; }, 2500);
+}
+
+// ---- detail (facts only)
+const fact = (k, v) => v ? `<div><dt>${k}</dt><dd>${v}</dd></div>` : '';
+const STATUS = { inst: 'Installiert', add: 'Neu ausgewählt', rm: 'Wird entfernt', '': 'Nicht installiert' };
+const ACTION = { inst: 'Zum Entfernen vormerken', rm: 'Doch behalten', add: 'Aus der Auswahl nehmen', '': 'In die Auswahl' };
+function openDetail(id) {
+  const g = byId.get(id); if (!g) return;
+  const rows = [];
+  if (g.local >= 2) {
+    rows.push(`<span>Lokal bis ${g.local} Spieler</span>`);
+    rows.push(g.dl ? '<span>Download Play, einer braucht das Spiel</span>' : '<span class="no">Jeder braucht eine Kopie</span>');
+    rows.push(g.coop ? '<span>Koop</span>' : '<span class="no">Kein Koop</span>');
+    rows.push(g.vs ? '<span>Gegeneinander</span>' : '<span class="no">Kein Versus</span>');
+  } else rows.push('<span class="no">Nur allein</span>');
+  if (g.online) rows.push(`<span class="${g.online === 'public' || g.online === 'wiimmfi' ? '' : g.online === 'dead' ? 'no' : 'warn'}">${ONLINE_LABEL[g.online]}</span>`);
+  rows.push(g.friend ? '<span>Freund hat es</span>' : '<span class="no">Freund hat es nicht</span>');
+  const versions = g.versions.map(v => `${v.code} ${v.lang === 'EN' ? 'EU' : v.lang}${g.versions.length > 1 ? ' (' + fmtSize(v.size) + ')' : ''}`).join(', ');
+  const st = cardState(g), p = prof();
+  const size = inst(g) ? `${fmtSize(instBytes(g))} auf der Karte${g.sys === '3DS' ? ', mit Updates und DLC' : ''}` : fmtSize(g.size);
+  $('detail-box').innerHTML = `
+    <div class="sheet-head"><div><div class="eyebrow"><span>${g.sys}</span>${p || st ? `<span>${STATUS[st]}${p ? ' bei ' + esc(p.name) : ''}</span>` : ''}</div><h2>${esc(g.title)}</h2></div>
+      <button class="close" id="d-close" aria-label="Schliessen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <div class="detail">
+      <div class="cover">${coverHtml(g)}<span class="sys ${g.sys === 'DS' ? 'ds' : ''}">${g.sys}</span></div>
+      <dl class="facts">
+        ${fact('Jahr', g.year)}${fact('Herkunft', g.kind + (g.new3ds ? ', nur New 3DS' : '') + (g.dsi ? ', DSi-erweitert' : ''))}${fact('Studio', esc(g.dev))}${fact('Publisher', esc(g.pub))}${fact('Genre', esc(g.genre_de))}${fact('GameTDB', esc((g.genres || []).join(', ')))}
+        ${fact('PEGI', g.rating)}${fact('Sprache', g.de ? 'Deutsch dabei' : 'Kein Deutsch')}${fact('Grösse', size)}${fact('Code', `<span class="mono">${versions}</span>`)}${g.tid ? fact('Title ID', `<span class="mono">${g.tid}</span>`) : ''}
+        ${fact('Datei', `<span class="mono" style="font-size:.76rem">${esc(g.versions[0].file)}</span>`)}
+      </dl>
+    </div>
+    <div class="mp"><h3><span>Zusammen spielen</span>${g.mp_u ? '<span class="u">unsicher</span>' : ''}</h3><div class="row">${rows.join('')}</div>${g.mp_note ? `<div class="note">${esc(g.mp_note)}</div>` : ''}</div>
+    <div class="d-actions"><button class="btn ${st === '' || st === 'rm' ? 'primary' : ''}" id="d-pick">${ACTION[st]}</button><button class="btn ghost" id="d-next">Nächstes zufälliges</button></div>`;
+  const dlg = $('detail'); if (!dlg.open) dlg.showModal(); $('detail-box').scrollTop = 0;
+  $('d-close').onclick = () => dlg.close();
+  $('d-pick').onclick = () => { pick(g.id); openDetail(g.id); };
+  $('d-next').onclick = () => randomPick();
+}
+const randomPick = () => { const pool = current.length ? current : GAMES; openDetail(pool[Math.floor(Math.random() * pool.length)].id); };
+
+// ---- events
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-info],[data-pick],[data-profile],[data-preset],[data-rm],[data-clear],[data-reset]');
+  if (!t) return;
+  if (t.dataset.info) { e.stopPropagation(); openDetail(t.dataset.info); return; }
+  if (t.dataset.pick) { pick(t.dataset.pick); return; }
+  if (t.dataset.profile) { setProfile(t.dataset.profile); return; }
+  if (t.dataset.preset !== undefined) { const p = PRESETS[Number(t.dataset.preset)]; resetAll(); for (const [k, vs] of Object.entries(p.f)) state.f[k] = new Set(vs); render(); return; }
+  if (t.dataset.rm) { if (t.dataset.rm === 'q') { state.q = ''; $('q').value = ''; $('q-clear').hidden = true; } else toggleFilter(t.dataset.rm, t.dataset.v, false); render(); return; }
+  if (t.dataset.clear) { state.f[t.dataset.clear] = new Set(); render(); return; }
+  if (t.hasAttribute('data-reset')) { resetAll(); render(); }
+});
+document.addEventListener('keydown', e => { const t = e.target; if (t.dataset && t.dataset.pick && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); pick(t.dataset.pick); } });
+document.addEventListener('change', e => {
+  const i = e.target;
+  if (i.id === 'card-size') { pk().card_gb = Number(i.value); changed(); renderMeter(); return; }
+  if (i.dataset && i.dataset.facet) { toggleFilter(i.dataset.facet, i.dataset.value, i.checked); render(); }
+});
+$('q').addEventListener('input', e => { state.q = e.target.value.trim(); $('q-clear').hidden = !state.q; render(); });
+$('q-clear').onclick = () => { state.q = ''; $('q').value = ''; $('q-clear').hidden = true; render(); $('q').focus(); };
+$('sort').value = state.sort; $('sort').onchange = e => { state.sort = e.target.value; render(); };
+$('btn-random').onclick = randomPick;
+$('btn-reset-empty').onclick = () => { resetAll(); render(); };
+$('btn-filter').onclick = () => $('filter-sheet').showModal();
+$('sheet-close').onclick = $('sheet-apply').onclick = () => $('filter-sheet').close();
+$('btn-help').onclick = () => $('help').showModal();
+$('help-close').onclick = () => $('help').close();
+$('btn-copy').onclick = () => copyChanges($('copy-status'));
+$('btn-show-sel').onclick = () => { const p = prof(); $('list-title').textContent = `Änderungen für ${p ? p.name : pid}`; $('list-text').textContent = listText(); $('list').showModal(); };
+$('list-close').onclick = () => $('list').close();
+$('list-copy').onclick = () => copyChanges($('list-status'));
+$('btn-clear-sel').onclick = () => { const s = pk(); s.add.clear(); s.remove.clear(); changed(); render(); };
+$('btn-sel-visible').onclick = () => { for (const g of current) setOn(g, true); changed(); render(); };
+$('btn-unsel-visible').onclick = () => { for (const g of current) setOn(g, false); changed(); render(); };
+for (const id of ['detail', 'filter-sheet', 'help', 'list']) { const d = $(id); d.addEventListener('click', e => { if (e.target === d) d.close(); }); }
+
+$('sub').textContent = `${GAMES.length} Spiele in der Sammlung, ${GAMES.filter(g => g.sys === '3DS').length} 3DS und ${GAMES.filter(g => g.sys === 'DS').length} DS`;
+// the rail sticks below the header, whose height changes as the bar wraps
+const head = document.querySelector('.head');
+const setHeadH = () => document.documentElement.style.setProperty('--head-h', head.offsetHeight + 'px');
+if (window.ResizeObserver) new ResizeObserver(setHeadH).observe(head);
+setHeadH();
+render();
+connect();
+</script>

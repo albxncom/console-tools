@@ -1,0 +1,7 @@
+{
+  "tags": {
+    "ABC": {"local": 4, "dl": true, "coop": false, "vs": true, "online": "public", "u": false, "note": "Example: up to 4 players, one copy is enough"},
+    "XYZ": {"local": 2, "dl": false, "coop": true, "vs": false, "online": "dead", "u": false, "note": "Example: 2-player co-op, online service is gone"}
+  },
+  "exclude": ["QQQ"]
+}
