@@ -9,7 +9,7 @@
 ## Conventions
 - Each folder stands alone: its own README, no imports or shared code between folders, Python 3 standard library unless its README says otherwise
 - Nothing a tool reads or writes lives in the repo: data goes to `--data DIR` outside it; settings come from a flag, then the environment, then `.env` at the root (keys in `.env.example`)
-- Scripts run with `python3 -I`
+- Scripts run with `python3 -I`, except `esde-sync/`: its scripts import `utils.py` beside them, which `-I` drops from the path
 
 ## Gotchas
 - Public repo: never commit console keys or dumps (boot9, movable.sed, OTP, NAND, saves), Nintendo code or modules, game art, personal paths, the console's address or its ID folder names

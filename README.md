@@ -31,4 +31,4 @@ Never commit console keys or dumps (boot9, movable.sed, OTP, NAND, saves), Ninte
 
 ## License
 
-Folders with their own license file are under that license: [`3ds-twlbg-wide/`](3ds-twlbg-wide/) is MIT; [`3ds-home-layout/`](3ds-home-layout/) is GPL-3.0 because it vendors 3DSort, with save3ds under MIT or Apache-2.0. The other folders have no license file yet.
+MIT, see [`LICENSE`](LICENSE), except folders with their own license file: [`3ds-home-layout/`](3ds-home-layout/) is GPL-3.0 because it vendors 3DSort, with save3ds under MIT or Apache-2.0; [`3ds-twlbg-wide/`](3ds-twlbg-wide/) has its own MIT license.
