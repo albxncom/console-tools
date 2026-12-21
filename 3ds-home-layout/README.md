@@ -15,6 +15,8 @@ License: GPL-3.0 (the folder imports 3DSort), except `bin/save3ds_fuse` (MIT or 
 - `test_ftp_sync.py`: `ftp_sync.py` against a small FTP server on localhost that stands in for the console. Run `python3 -I test_ftp_sync.py`.
 - `append_badges.py`: appends a badge set to the badge collection in the mirror (extdata `000014d1`), so that it travels to the console together with the saved layouts that use it. The edit itself is done by `badge_sets.py` of the 3dstocktheme repository (`tools/badges`), which is not part of this folder; its path is an argument.
 - `test_append_badges.py`: `append_badges.py`, the rollback after a failed import, and the whole route (pull, append, slot write, push, restore) over the synthetic card and the local FTP server. Run `python3 -I test_append_badges.py`.
+- `merge_badges.py`: merges the last badge set of the mirror's collection into the set right before it, so that a set appended for a few new badges does not stay a set of its own in HOME's badge case. No badge moves; the live layout and the saved layouts that hold the set follow. See "Merging an appended set".
+- `test_merge_badges.py`: `merge_badges.py`, its refusals, the rollback after a failed import, and the route (pull, merge, push, restore) over the synthetic card and the local FTP server. Run `python3 -I test_merge_badges.py`.
 - `vendor/3dsort/`: `app.py` and `core/` from 3DSort tag v1.3.0, commit `ac8743b8b37db7ffd15ae668ea03974e63c15b2a`, with one local patch: new folders get their folder number on the NAND too (`Launcher.dat` 0x1D58), not only in `SaveData.dat`; without it the HOME Menu drops every SD title from a folder 3DSort created. See `VERSION`.
 - `bin/save3ds_fuse`: wwylele/save3ds v1.4.0, macOS arm64, without FUSE, as built by 3DSort's `tools/build_save3ds_macos.sh` and shipped in the release asset `3DSort-v1.3.0-macos-arm64.zip` (zip sha256 `e007bc8022465d1c1909f33d17921f8600eca0d089b462e8c312a7c215fc38fa`, binary sha256 `f386b6899e3842254302d2602bb4e8a656b279c55570f573e7463046efd13fb4`). `apply.py` refuses to run a binary with another hash, because it receives the console keys. The binary is git-ignored: after a fresh checkout, take it from that zip again.
 - `gm9/3DSort_dump.gm9`: 3DSort's GodMode9 dump script, the same text `app.gm9_dump_script()` generates.
@@ -24,16 +26,16 @@ License: GPL-3.0 (the folder imports 3DSort), except `bin/save3ds_fuse` (MIT or 
 
 Nothing the tools read or write lives in this folder. Settings come from a flag, then the environment, then the repo's `.env` (copy `.env.example` at the repo root):
 
-- `HOME_LAYOUT_DATA` (`--data`): the state dir of `apply.py` and `append_badges.py`: 3DSort's work folder (`work/`), the automatic backups (`backups/`), `settings.json`, the slot route's `slot-work/`, `slot-backups/` and `badge-work/`. It holds decrypted console data: keep it outside any repository and never share it.
+- `HOME_LAYOUT_DATA` (`--data`): the state dir of `apply.py`, `append_badges.py` and `merge_badges.py`: 3DSort's work folder (`work/`), the automatic backups (`backups/`), `settings.json`, the slot route's `slot-work/`, `slot-backups/`, `badge-work/` and `merge-work/`. It holds decrypted console data: keep it outside any repository and never share it.
 - `HOME_LAYOUT_KEYS` (`--keys`): the folder with the console's `boot9.bin` and `movable.sed` for the slot route (default `<SD>/3DSort`, where the GodMode9 dump script puts them).
-- `BADGE_SETS_TOOL` (`--tool`) and `BADGES_DATA` (`--badge-data`): `badge_sets.py` of the 3dstocktheme repository (`tools/badges`) and its data dir, for `append_badges.py`; `plans/make_plans.py` reads `BADGES_DATA` too (its `manifest.json` records every set appended to the console).
+- `BADGE_SETS_TOOL` (`--tool`) and `BADGES_DATA` (`--badge-data`): `badge_sets.py` of the 3dstocktheme repository (`tools/badges`) and its data dir, for `append_badges.py`; `merge_badges.py` writes `merged.json` into `BADGES_DATA`, and `plans/make_plans.py` reads `BADGES_DATA` too (its `manifest.json` records every set appended to the console, `merged.json` the ones that were merged into the set before them).
 - `CONSOLE_FTP`: the console's FTP server as `HOST:PORT`, for `ftp_sync.py` (shared with `3ds-ftp/`).
 
 The plan generators in `plans/` take `--data <round dir>`: one folder per round of new games, outside the repo, with the rules, the game lists and the PNGs of that round.
 
 ## Licenses
 
-- 3DSort: GPL-3.0, `vendor/3dsort/LICENSE`. `apply.py`, `slots.py`, `append_badges.py` and their tests import it and are under the same license; `ftp_sync.py`, `plans/` and the tests go with them, so the whole folder is GPL-3.0.
+- 3DSort: GPL-3.0, `vendor/3dsort/LICENSE`. `apply.py`, `slots.py`, `append_badges.py`, `merge_badges.py` and their tests import it and are under the same license; `ftp_sync.py`, `plans/` and the tests go with them, so the whole folder is GPL-3.0.
 - save3ds: MIT or Apache-2.0, `bin/LICENSE-MIT` and `bin/LICENSE-APACHE`.
 
 ## The flow
@@ -102,6 +104,20 @@ State 2026-12-07: done on a console. Slot 8 was written over FTP on 2026-12-07 (
 
     Both extdata go in the same push when step 4 changed the collection. Before anything is replaced, push checks that the backup in `<mirror>/backup` still holds exactly the files that were pulled, and that every file of the three extdata on the console is still the one that was pulled; a console that moved on since the pull means: pull again into a new folder and redo the change. Then every file is uploaded beside the old one under a temporary name and read back; only then are all of them renamed into place and read back again. save3ds writes every file of an extdata anew, so they only fit together as a set: keep the FTP server open until "Pushed and proven", and if the push stops while renaming, run it again at once (it finishes what is left) or restore. A mirror is pushed once; for the next change, pull again.
 8. On the console: leave the FTP server, restart, HOME Menu settings, load layout N.
+
+### Merging an appended set
+
+A set that `append_badges.py` added shows in HOME's badge case as one more set beside the others. HOME builds the case from index ranges: a set's part runs from its start index to the next set's start index (EUR 11.17 HOME code, the list builder at 0x28f67c; the set ID a badge carries plays no part). New badges get the indices after the last one, so they can join the last set and no other. `merge_badges.py` does that: it drops the record of the last set, gives its badges the ID of the set right before it, and rewrites every placement that names one of them, in the live layout and in each saved layout whose copy of the collection holds the set. No badge changes its index, its badge ID or its images.
+
+```
+python3 -I merge_badges.py --sd <mirror> --set <last set> --into <the set before it> [--badges-dir <round>/badges] [--write]
+```
+
+- Run it on the mirror after the slot writes and before the push: the plans of that round still name the set that goes away, so a slot write after the merge would not find its badges. From the next round on, `make_plans.py` finds them in the set they joined.
+- Without `--write` it reports what would change and writes nothing. With `--write` it imports the collection (`000014d1`) and the saved layouts (`0000165c`), each decrypted again and compared; when the second import fails, the first is put back.
+- After a write it adds the set to `merged.json` in `--badge-data` (`BADGES_DATA`), and with `--badges-dir` it moves the set's PNGs into the other set's folder there, which makes that folder the next round's `--sets`. Both happen before the push: when the push is not done or is restored, take the entry out of `merged.json` and move the PNGs back.
+- It refuses a set that is not the last one, a target that is not the set right before it, a set with a badge ID or a badge name that the target already holds (plans name a badge by its set and its name; a sticker rendered with `--new-version` therefore keeps its own set), and a collection or a saved layout whose sets are not blocks of badge indices.
+- Done on a console: on 2026-12-21 a set of one badge was merged into the set before it (three sets left, four saved layouts followed) and HOME showed the case, the placement and the saved layouts as intended.
 
 Going back to the state of the pull:
 
@@ -179,13 +195,13 @@ Each script takes `--data <round dir>` and reads and writes fixed file names in 
 | `make_preview.py [--variants <dir>]` | the four plans, `folders.json`, `new-games.json`, `serien-rules.json`, `plans-rules.json` | `preview.html` |
 | `check_badges.py <before> <after>` | two decrypted `000014d1` trees | nothing; exit 1 if an existing badge changed |
 
-`<data.json>` is the library of `../3ds-game-library`. `--picks` and `--pick-dir` are the picked "Raster mit Rahmen" folder icons (64x64 PNGs); `--sets` holds every installed set as a folder of PNGs (`<set>/<badge>.png`), the way they went onto the card: the last round's `badges/`, because `make_plans.py` copies every set of `installed_sets` whole into the round's `badges/`. The run stops when `installed_sets`, `--sets` and the manifest of `badge_sets.py` (`--badge-data`, default `BADGES_DATA`) disagree, so a forgotten set cannot be appended a second time: `installed_sets` must name every set in `--sets` but the folder icon set, and every appended set of the manifest that holds a sticker of the plan; a set listed after an appended one must be in the manifest too (appended with `append_badges.py --write`); `new_set` must be in none of them. Without a readable manifest the run stops. A sticker of layout 4 that an installed set already holds is frozen: the plan keeps it from that set (the last one in `installed_sets` that holds it). When the new render differs, or the group's games no longer fit a sticker (a fifth game without a `stickers` entry), the run prints a warning naming the sticker and keeps the installed one; `--new-version <folder name>` (repeatable) puts the new render into `new_set` instead and points the plan at it. A new sticker goes into `new_set`, which `append_badges.py` then appends as a whole folder; a file there that the run did not write and no plan uses stops the run with its name. Badge sets are only ever appended; an installed set is never changed. Folder names have at most 16 UTF-16 units; sticker files get ASCII names, because macOS writes accents decomposed to FAT.
+`<data.json>` is the library of `../3ds-game-library`. `--picks` and `--pick-dir` are the picked "Raster mit Rahmen" folder icons (64x64 PNGs); `--sets` holds every installed set as a folder of PNGs (`<set>/<badge>.png`), the way they went onto the card: the last round's `badges/`, because `make_plans.py` copies every set of `installed_sets` whole into the round's `badges/`. The run stops when `installed_sets`, `--sets` and the manifest of `badge_sets.py` (`--badge-data`, default `BADGES_DATA`) disagree, so a forgotten set cannot be appended a second time: `installed_sets` must name every set in `--sets` but the folder icon set, and every appended set of the manifest that holds a sticker of the plan; a set listed after an appended one must be in the manifest too (appended with `append_badges.py --write`); `new_set` must be in none of them. A set that `merge_badges.py` merged into the set before it (`merged.json` beside the manifest) is no set of its own any more: it must not be in `installed_sets` or `--sets`, its stickers are found in the set it joined, and its name stays taken for `new_set`. Without a readable manifest the run stops. A sticker of layout 4 that an installed set already holds is frozen: the plan keeps it from that set (the last one in `installed_sets` that holds it). When the new render differs, or the group's games no longer fit a sticker (a fifth game without a `stickers` entry), the run prints a warning naming the sticker and keeps the installed one; `--new-version <folder name>` (repeatable) puts the new render into `new_set` instead and points the plan at it. A new sticker goes into `new_set`, which `append_badges.py` then appends as a whole folder; a file there that the run did not write and no plan uses stops the run with its name. Badge sets are only ever appended, and the last one may be merged into the set before it (`merge_badges.py`); a badge that is installed is never changed. Folder names have at most 16 UTF-16 units; sticker files get ASCII names, because macOS writes accents decomposed to FAT.
 
 ## A new round of games
 
 After installing new games (DS forwarders included), from the repo root, with `R` the new round dir, `L` the last one and `M` a new mirror folder:
 
-1. Plans, on the Mac only. Make the folder `R` and copy into it from `L`: `serien-rules.json`, `plans-rules.json`, `overrides.json`, `folders-extra.json` and `banners/`, nothing else (`folders-extra.json` carries the library values of every earlier round's new games, which the library may still lack). Write `R/new-games.in.json` and cut the ROM extracts into `R/roms/`. When `L` appended a set (`L/badges/<new_set of L>/` exists), add that set to `installed_sets` in `R/plans-rules.json` (a missing key means `[<serien_set>]`) and set `new_set` to the next set name; otherwise leave both. After a round with `"new_set": "Serien 2"` and no `installed_sets`, that is `"installed_sets": ["SerienOrdner", "Serien 2"]` and `"new_set": "Serien 3"`. Then:
+1. Plans, on the Mac only. Make the folder `R` and copy into it from `L`: `serien-rules.json`, `plans-rules.json`, `overrides.json`, `folders-extra.json` and `banners/`, nothing else (`folders-extra.json` carries the library values of every earlier round's new games, which the library may still lack). Write `R/new-games.in.json` and cut the ROM extracts into `R/roms/`. When `L` appended a set, set `new_set` in `R/plans-rules.json` to the next set name; when `L` did not merge that set (`L/badges/<new_set of L>/` still exists), also add it to `installed_sets` (a missing key means `[<serien_set>]`); otherwise leave both. After a round with `"new_set": "Serien 2"` and no `installed_sets`, that is `"new_set": "Serien 3"`, and without a merge `"installed_sets": ["SerienOrdner", "Serien 2"]` too. Then:
 
     ```
     python3 -I 3ds-home-layout/plans/new_games.py --data R
@@ -219,6 +235,12 @@ After installing new games (DS forwarders included), from the repo root, with `R
     ```
 
 6. Slot write: the same commands with `--write`, one per slot.
+    - When step 4 appended a set and it should not stay a set of its own in the badge case, merge it now into the set before it, dry run first (see "Merging an appended set"; no slot write after it):
+
+        ```
+        python3 -I 3ds-home-layout/merge_badges.py --sd M --set <new_set> --into <last installed set> --badges-dir R/badges
+        python3 -I 3ds-home-layout/merge_badges.py --sd M --set <new_set> --into <last installed set> --badges-dir R/badges --write
+        ```
 7. Push, with the FTP server still open, then on the console leave FTP, restart and load a slot:
 
     ```

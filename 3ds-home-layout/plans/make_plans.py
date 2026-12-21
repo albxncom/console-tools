@@ -10,7 +10,8 @@ names count, looked up in --pick-dir). --sets is the folder of the installed set
 (<set>/<badge>.png): <last round>/badges, which holds every set installed up to the last round. --badge-data is
 badge_sets.py's data dir (default BADGES_DATA from the environment, then the repo's .env, as for append_badges.py):
 its manifest.json records every set appended to the console, the truth installed_sets and --sets are checked
-against. Writes into <round dir>:
+against; merged.json beside it (merge_badges.py) names the appended sets that were merged into the set before them
+and are no sets of their own any more. Writes into <round dir>:
 - folders: folders.layout.json and badges/<decoration_set>/<folder name>.png
 - alle: alle.layout.json
 - serien-ordner: serien-ordner.layout.json, one sticker per folder in badges/<set>/, and the local preview
@@ -25,8 +26,9 @@ plans-rules.json: decoration_set (layout 2's icon set), destinations (console ti
 serien_set (layout 4's sticker set), installed_sets (every set on the console a sticker may be in, in the order they
 were appended, default [serien_set]; each must lie in --sets, every set folder in --sets other than decoration_set
 must be listed, and so must every appended set of the manifest that holds a sticker of this plan; after the first
-appended set, every listed set must be in the manifest), new_set (the set this round appends; not installed, not in
---sets, not in the manifest),
+appended set, every listed set must be in the manifest; a merged set is listed nowhere, its stickers are in the
+folder of the set it joined), new_set (the set this round appends; not installed, not in --sets, not in the
+manifest, merged or not),
 folder_names (Serien group -> folder name where the group name does not fit 16 UTF-16 units), stickers (Serien group
 of more than four -> the four games its sticker shows).
 """
@@ -228,15 +230,17 @@ def same_pixels(a, path):
 
 
 def read_manifest():
-    """The appended sets as badge_sets.py recorded them: [({set name, folder}, {badge files})]. Without it no check
-    is possible."""
+    """The appended sets as badge_sets.py recorded them: [({set name, folder}, {badge files}, merged)]; merged: the
+    set joined the one before it (merge_badges.py, merged.json). Without the manifest no check is possible."""
     if args.badge_data is None:
         sys.exit("the badge manifest is needed to know which sets are on the console: pass --badge-data or set "
                  "BADGES_DATA (badge_sets.py's data dir, as for append_badges.py)")
     path = args.badge_data / "manifest.json"
     try:
         sets = json.loads(path.read_text("utf-8"))["sets"]
-        return [({s["name"], s["folder"]}, {b["file"] for b in s["badges"]}) for s in sets]
+        note = args.badge_data / "merged.json"
+        merged = {m["set_id"] for m in json.loads(note.read_text("utf-8"))["merged"]} if note.is_file() else set()
+        return [({s["name"], s["folder"]}, {b["file"] for b in s["badges"]}, s["set_id"] in merged) for s in sets]
     except (OSError, ValueError, KeyError, TypeError) as e:
         sys.exit(f"badge manifest {path} unreadable ({e!r}); the installed sets cannot be checked")
 
@@ -248,10 +252,15 @@ def check_sets(sticker_files):
         sys.exit(f"--sets {args.sets}: no such folder")
     if args.sets.resolve() == (out_dir / "badges").resolve():
         sys.exit("--sets is this round's own badges/: pass the last round's badges/")
-    appended = read_manifest()
-    if any(NEW_SET in n for n, _ in appended):
-        sys.exit(f"new_set {NEW_SET!r} is appended on the console already (badge manifest): set new_set to the next "
-                 "set name")
+    everything = read_manifest()
+    present = {p.name for p in args.sets.iterdir() if p.is_dir()}
+    if gone := sorted(min(n) for n, _, merged in everything if merged and n & (set(INSTALLED) | present)):
+        sys.exit(f"{gone} were merged into the set before them (merge_badges.py): take them out of installed_sets, "
+                 f"and their PNGs belong in that set's folder in --sets {args.sets} (merge_badges.py --badges-dir)")
+    appended = [(n, files) for n, files, merged in everything if not merged]
+    if any(NEW_SET in n for n, _, _ in everything):
+        sys.exit(f"new_set {NEW_SET!r} was appended on the console before (badge manifest; a merged set keeps its "
+                 "name and IDs there): set new_set to the next set name")
     if forgotten := sorted(min(n) for n, files in appended if files & sticker_files and not n & set(INSTALLED)):
         sys.exit(f"the badge manifest has stickers of this plan in {forgotten}, which installed_sets lacks: add every "
                  "appended set (the last round's new_set too) and pass the last round's badges/ as --sets")
@@ -259,7 +268,6 @@ def check_sets(sticker_files):
     if late := [s for i, s in enumerate(INSTALLED) if True in known[:i] and not known[i]]:
         sys.exit(f"installed_sets {late} come after an appended set but are not in the badge manifest: a set is "
                  "installed only once append_badges.py --write put it on the console")
-    present = {p.name for p in args.sets.iterdir() if p.is_dir()}
     if missing := [s for s in INSTALLED if s not in present]:
         sys.exit(f"installed_sets {missing} not in --sets {args.sets}: pass the last round's badges/")
     if unlisted := sorted(present - set(INSTALLED) - {DECORATION_SET}):
