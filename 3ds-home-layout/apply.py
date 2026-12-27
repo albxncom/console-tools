@@ -61,7 +61,8 @@ DEFAULT_BADGE_SET = "Serien"
 DEFAULT_DECORATION_SET = "Ordner"
 # series: column 1 folders, banner-led groups (layout 1). folders: every title in a folder,
 # folders from cell 1, Game Card after them (layout 2). plain: the groups' games without
-# banners from cell 1, then the Game Card, then the folders (layout 3).
+# banners from cell 1, then the Game Card, then the folders (layout 3). In both, lead_folders
+# names the folders that come first, with the Game Card right after them.
 SHAPES = ("series", "folders", "plain")
 
 
@@ -223,6 +224,9 @@ def load_plan(path):
                 problems.append(f'Folder name "{name}" must be 1 to 16 characters (UTF-16 units).')
         if len({norm(n) for n in folders}) != len(folders):
             problems.append("Folder names must differ (after normalization).")
+        lead = plan.get("lead_folders", [])
+        if not isinstance(lead, list) or len(set(lead)) != len(lead) or set(lead) - set(folders):
+            problems.append("lead_folders must list folders of the plan, each once.")
     if sorted(folders) != sorted(set(folders)) or not {"System", "Apps"} <= set(folders):
         problems.append(("first_column" if shape == "series" else "folders")
                         + " must hold the folders System and Apps, each once.")
@@ -585,9 +589,16 @@ def propose(api, state, plan, overrides, layout_dir, set_name, decoration_set=DE
                 warnings.append(f"Game Card moves to column {cart // rows + 1} instead of "
                                 f"{plan.get('game_card_column')}.")
     else:
-        # Contiguous from cell 1. folders: the folders, then the Game Card.
-        # plain: the groups' games, the unplanned titles, the Game Card, then the folders.
-        pos = 0
+        # Contiguous from cell 1: the lead_folders and, when there are any, the Game Card. Then, in folders: the
+        # other folders. In plain: the groups' games, the unplanned titles and, after the Game Card, the other
+        # folders. Without lead_folders the Game Card follows the folders (folders) or the titles (plain).
+        lead = plan.get("lead_folders", [])
+        later = [name for name in folder_names if name not in lead]
+        folder_pos = {name: i for i, name in enumerate(lead)}
+        pos = len(lead)
+        if lead and cart_now is not None:
+            cart = pos
+            pos += 1
         if shape == "plain":
             for g in plan["groups"]:
                 seq = [(item["title"], t) for item in g["games"] for t in slots.get(item["title"], [])]
@@ -605,13 +616,12 @@ def propose(api, state, plan, overrides, layout_dir, set_name, decoration_set=DE
         else:
             blocking += [f"Console title outside the plan with a release date: {t.label()}. Give it a folder in the "
                          'plan\'s "destinations" (or in overrides.json).' for t in unplanned]
-            folder_pos = {name: i for i, name in enumerate(folder_names)}
-            pos = len(folder_names)
-        if cart_now is not None:
+        if not lead and cart_now is not None and shape == "folders":
+            cart = pos + len(later)
+        elif not lead and cart_now is not None:
             cart = pos
             pos += 1
-        if shape == "plain":
-            folder_pos = {name: pos + i for i, name in enumerate(folder_names)}
+        folder_pos |= {name: pos + i for i, name in enumerate(later)}
         planned_in = {f["name"]: [(item["title"], t) for item in f.get("games", []) for t in slots.get(item["title"], [])]
                       for f in plan["folders"]}
         for name in folder_names:

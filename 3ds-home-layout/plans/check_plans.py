@@ -71,6 +71,8 @@ for name, plan in plans.items():
         folders = plan["folders"]
         top = (entries(games(plan)) if plan["shape"] == "plain" else 0) + len(folders) + 1
         check(top <= 360, f"{name}: {top} entries on HOME (games, folders, Game Card), at most 360")
+        lead = plan.get("lead_folders", [])
+        check(set(lead) <= {f["name"] for f in folders}, f"{name}: lead_folders {lead} are folders of the plan")
         over = [(f["name"], entries([x["title"] for x in f.get("games", [])])) for f in folders]
         check(all(n <= 60 for _, n in over), f"{name}: largest folder {max(over, key=lambda x: x[1])}, at most 60")
         sets = ({plan.get("decoration_set")} | {f.get("decoration_set") for f in folders}) - {None}

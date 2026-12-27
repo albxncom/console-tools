@@ -33,7 +33,9 @@ folder_names (Serien group -> folder name where the group name does not fit 16 U
 of more than four -> the four games its sticker shows), sticker_files (System or Apps -> a 64x64 PNG, relative to
 <round dir>, that layout 4 renders in place of the picked icon; it reaches the console with --new-version),
 icon_sets (folder -> the set its icon comes from in layouts 2 and 3 where that is not the plan's own set: the set
-that holds a newer version of the sticker).
+that holds a newer version of the sticker), lead_folders (the folders that take the first cells of layouts 2 to 4,
+with the Game Card right after them: ["System", "Apps"] fills column 1 of three rows; without it the Game Card comes
+after the folders, in layout 3 after the games and before the folders).
 """
 import argparse
 import base64
@@ -85,6 +87,7 @@ icons = json.loads(args.picks.read_text("utf-8"))
 rules = json.loads((out_dir / "plans-rules.json").read_text("utf-8"))
 DECORATION_SET, DESTINATIONS = rules["decoration_set"], rules["destinations"]
 ICON_SETS, STICKER_FILES = rules.get("icon_sets", {}), rules.get("sticker_files", {})
+LEAD = {"lead_folders": rules["lead_folders"]} if rules.get("lead_folders") else {}
 
 
 def icon(name):
@@ -106,9 +109,9 @@ planned = [g["title"] for f in folders for g in f["games"]]
 if sorted(planned) != sorted(system_of):
     sys.exit(f"folder and Serien plans differ: {sorted(set(planned) ^ set(system_of))}")
 
-layout2 = {"rows": serien["rows"], "shape": "folders", "decoration_set": DECORATION_SET, "folders": folders,
+layout2 = {"rows": serien["rows"], "shape": "folders", "decoration_set": DECORATION_SET, **LEAD, "folders": folders,
            "destinations": DESTINATIONS}
-layout3 = {"rows": serien["rows"], "shape": "plain", "decoration_set": DECORATION_SET,
+layout3 = {"rows": serien["rows"], "shape": "plain", "decoration_set": DECORATION_SET, **LEAD,
            "groups": [{"name": g["name"], "games": g["games"]} for g in GROUPS],
            "folders": [{"name": n, **icon(n)} for n in ("System", "Apps")]}
 for name, plan in (("folders", layout2), ("alle", layout3)):
@@ -229,7 +232,7 @@ li img {{ width: 24px; height: 24px; flex: none; image-rendering: pixelated; bor
 @media (max-width: 420px) {{ article {{ flex-direction: column; }} }}
 </style></head><body><main>
 <h1>Serien-Ordner</h1>
-<p>Ansicht 4: jede Serie der Serien-Ansicht als Ordner mit einem Sticker im Stil "Raster mit Rahmen", davor System und Apps, danach das Spielmodul. Reihenfolge wie auf dem HOME-Menü.</p>
+<p>Ansicht 4: jede Serie der Serien-Ansicht als Ordner mit einem Sticker im Stil "Raster mit Rahmen", davor System und Apps, {"gleich danach" if LEAD else "nach allen Ordnern"} das Spielmodul. Reihenfolge wie auf dem HOME-Menü.</p>
 <div class="grid">{''.join(cards)}</div>
 </main></body></html>
 """
@@ -364,7 +367,8 @@ if "serien-ordner" in wanted:
     if stale := sorted({p.name for p in new_dir.glob("*.png")} - keep):
         sys.exit(f"{new_dir} holds {stale}, which this run did not write and no plan uses: append_badges.py appends "
                  "the whole folder, so delete them and run again")
-    layout4 = {"rows": serien["rows"], "shape": "folders", "decoration_set": SERIEN_SET, "folders": plan_folders,
+    layout4 = {"rows": serien["rows"], "shape": "folders", "decoration_set": SERIEN_SET, **LEAD,
+               "folders": plan_folders,
                "destinations": DESTINATIONS}
     (out_dir / "serien-ordner.layout.json").write_text(json.dumps(layout4, ensure_ascii=False, indent=1) + "\n", "utf-8")
     (out_dir / "serien-ordner.html").write_text(preview(entries), "utf-8")

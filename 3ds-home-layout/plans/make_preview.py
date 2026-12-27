@@ -53,7 +53,7 @@ for g in serien["groups"]:
         if x["title"] in where:
             where[x["title"]]["1 Serien"] = f'{cell(g["first_col"] + 1 + i // rows, i % rows + 1)}, Gruppe {g["name"]}'
         i += 2 if x["title"] in two else 1
-i = 0
+i = len(alle["lead_folders"]) + 1 if alle.get("lead_folders") else 0   # the lead folders and the Game Card
 for g in alle["groups"]:
     for x in g["games"]:
         if x["title"] in where:

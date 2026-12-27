@@ -478,6 +478,46 @@ class ApplyTest(unittest.TestCase):
         self.assertEqual(placed, [], "the banners went back to the box")
         self.assertEqual(icons, {"Apps": "Kiwi"}, "a kept folder keeps its icon when the plan names none")
 
+    def test_lead_folders_take_column_1_with_the_game_card(self):
+        """lead_folders in a plain and in a folders plan: System, Apps and the Game Card first, the rest after."""
+        (self.root / "overrides.json").write_text(json.dumps({"titles": {"Zeta Unreleased": []}}), "utf-8")
+        ov = ("--overrides", str(self.root / "overrides.json"))
+        plan = json.loads((self.root / "layout.json").read_text("utf-8"))
+        alle = {"rows": ROWS, "shape": "plain", "lead_folders": ["System", "Apps"],
+                "groups": [{"name": g["name"], "games": g["games"]} for g in plan["groups"]],
+                "folders": [{"name": "System"}, {"name": "Apps"}]}
+        (self.root / "alle.json").write_text(json.dumps(alle), "utf-8")
+        code, out = self.run_apply(*ov, "--write", layout="alle.json")
+        self.assertEqual(code, 0, out)
+        self.assertIn("Verify: every position matches the plan", out)
+        where, folders, cart, icons, placed = self.state()
+        self.assertEqual({n: pos for n, (_, pos) in folders.items()}, {"System": 0, "Apps": 1})
+        self.assertEqual(cart, 2)
+        home = sorted(pos for folder, pos in where.values() if folder == -1)
+        self.assertEqual(home, list(range(3, 10)), "the titles follow from column 2 without a gap")
+
+        alle["lead_folders"] = ["System", "Games"]
+        (self.root / "alle.json").write_text(json.dumps(alle), "utf-8")
+        code, out = self.run_apply(*ov, layout="alle.json")
+        self.assertEqual(code, 1, out)
+        self.assertIn("lead_folders must list folders of the plan, each once.", out)
+
+        self.root = Path(self._tmp.name) / "folders"
+        self.id0 = build_card(self.root, ORDNER)
+        self.write_folder_plan()
+        path = self.root / "folders.json"
+        plan = json.loads(path.read_text("utf-8"))
+        plan["lead_folders"] = ["System", "Apps"]
+        path.write_text(json.dumps(plan), "utf-8")
+        ov = ("--overrides", str(self.root / "overrides.json"))
+        code, out = self.run_apply(*ov, "--write", layout="folders.json")
+        self.assertEqual(code, 0, out)
+        where, folders, cart, icons, placed = self.state()
+        rest = [n for n in FOLDER_PLAN if n not in ("System", "Apps")]
+        self.assertEqual({n: pos for n, (_, pos) in folders.items()},
+                         {"System": 0, "Apps": 1} | {n: 3 + i for i, n in enumerate(rest)})
+        self.assertEqual(cart, 2)
+
     def test_normalized_names(self):
         self.assertEqual(apply.compact("POKéMON™ Black Version 2"), apply.compact("Pokémon Black Version 2"))
         self.assertEqual(apply.compact("MEGAMAN ZX ADVENT"), apply.compact("Mega Man ZX Advent"))
