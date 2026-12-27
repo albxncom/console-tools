@@ -62,7 +62,7 @@ DEFAULT_DECORATION_SET = "Ordner"
 # series: column 1 folders, banner-led groups (layout 1). folders: every title in a folder,
 # folders from cell 1, Game Card after them (layout 2). plain: the groups' games without
 # banners from cell 1, then the Game Card, then the folders (layout 3). In both, lead_folders
-# names the folders that come first, with the Game Card right after them.
+# puts the Game Card into cell 1 and the folders it names right after it.
 SHAPES = ("series", "folders", "plain")
 
 
@@ -594,16 +594,17 @@ def propose(api, state, plan, overrides, layout_dir, set_name, decoration_set=DE
                 warnings.append(f"Game Card moves to column {cart // rows + 1} instead of "
                                 f"{plan.get('game_card_column')}.")
     else:
-        # Contiguous from cell 1: the lead_folders and, when there are any, the Game Card. Then, in folders: the
+        # Contiguous from cell 1: with lead_folders the Game Card, then those folders. Then, in folders: the
         # other folders. In plain: the groups' games, the unplanned titles and, after the Game Card, the other
         # folders. Without lead_folders the Game Card follows the folders (folders) or the titles (plain).
         lead = plan.get("lead_folders", [])
         later = [name for name in folder_names if name not in lead]
-        folder_pos = {name: i for i, name in enumerate(lead)}
-        pos = len(lead)
+        pos = 0
         if lead and cart_now is not None:
             cart = pos
             pos += 1
+        folder_pos = {name: pos + i for i, name in enumerate(lead)}
+        pos += len(lead)
         if shape == "plain":
             for g in plan["groups"]:
                 seq = [(item["title"], t) for item in g["games"] for t in slots.get(item["title"], [])]

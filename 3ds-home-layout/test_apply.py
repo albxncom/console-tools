@@ -479,7 +479,7 @@ class ApplyTest(unittest.TestCase):
         self.assertEqual(icons, {"Apps": "Kiwi"}, "a kept folder keeps its icon when the plan names none")
 
     def test_lead_folders_take_column_1_with_the_game_card(self):
-        """lead_folders in a plain and in a folders plan: System, Apps and the Game Card first, the rest after."""
+        """lead_folders in a plain and in a folders plan: the Game Card, System and Apps first, the rest after."""
         (self.root / "overrides.json").write_text(json.dumps({"titles": {"Zeta Unreleased": []}}), "utf-8")
         ov = ("--overrides", str(self.root / "overrides.json"))
         plan = json.loads((self.root / "layout.json").read_text("utf-8"))
@@ -491,8 +491,8 @@ class ApplyTest(unittest.TestCase):
         self.assertEqual(code, 0, out)
         self.assertIn("Verify: every position matches the plan", out)
         where, folders, cart, icons, placed = self.state()
-        self.assertEqual({n: pos for n, (_, pos) in folders.items()}, {"System": 0, "Apps": 1})
-        self.assertEqual(cart, 2)
+        self.assertEqual({n: pos for n, (_, pos) in folders.items()}, {"System": 1, "Apps": 2})
+        self.assertEqual(cart, 0)
         home = sorted(pos for folder, pos in where.values() if folder == -1)
         self.assertEqual(home, list(range(3, 10)), "the titles follow from column 2 without a gap")
 
@@ -515,8 +515,8 @@ class ApplyTest(unittest.TestCase):
         where, folders, cart, icons, placed = self.state()
         rest = [n for n in FOLDER_PLAN if n not in ("System", "Apps")]
         self.assertEqual({n: pos for n, (_, pos) in folders.items()},
-                         {"System": 0, "Apps": 1} | {n: 3 + i for i, n in enumerate(rest)})
-        self.assertEqual(cart, 2)
+                         {"System": 1, "Apps": 2} | {n: 3 + i for i, n in enumerate(rest)})
+        self.assertEqual(cart, 0)
 
     def test_normalized_names(self):
         self.assertEqual(apply.compact("POKéMON™ Black Version 2"), apply.compact("Pokémon Black Version 2"))

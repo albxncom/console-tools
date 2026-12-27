@@ -33,9 +33,9 @@ folder_names (Serien group -> folder name where the group name does not fit 16 U
 of more than four -> the four games its sticker shows), sticker_files (System or Apps -> a 64x64 PNG, relative to
 <round dir>, that layout 4 renders in place of the picked icon; it reaches the console with --new-version),
 icon_sets (folder -> the set its icon comes from in layouts 2 and 3 where that is not the plan's own set: the set
-that holds a newer version of the sticker), lead_folders (the folders that take the first cells of layouts 2 to 4,
-with the Game Card right after them: ["System", "Apps"] fills column 1 of three rows; without it the Game Card comes
-after the folders, in layout 3 after the games and before the folders), theme (the theme each of the three saved
+that holds a newer version of the sticker), lead_folders (the folders that open layouts 2 to 4 right after the Game Card in
+cell 1: ["System", "Apps"] fills column 1 of three rows with it; without it the Game Card comes after the folders,
+in layout 3 after the games and before the folders), theme (the theme each of the three saved
 layouts gets, as apply.py reads it: "none" is the white HOME Menu; without it a slot keeps its theme).
 """
 import argparse
@@ -234,7 +234,7 @@ li img {{ width: 24px; height: 24px; flex: none; image-rendering: pixelated; bor
 @media (max-width: 420px) {{ article {{ flex-direction: column; }} }}
 </style></head><body><main>
 <h1>Serien-Ordner</h1>
-<p>Ansicht 4: jede Serie der Serien-Ansicht als Ordner mit einem Sticker im Stil "Raster mit Rahmen", davor System und Apps, {"gleich danach" if LEAD else "nach allen Ordnern"} das Spielmodul. Reihenfolge wie auf dem HOME-Menü.</p>
+<p>Ansicht 4: jede Serie der Serien-Ansicht als Ordner mit einem Sticker im Stil "Raster mit Rahmen", {"zuerst das Spielmodul, dann System und Apps" if "lead_folders" in LEAD else "davor System und Apps, nach allen Ordnern das Spielmodul"}. Reihenfolge wie auf dem HOME-Menü.</p>
 <div class="grid">{''.join(cards)}</div>
 </main></body></html>
 """
