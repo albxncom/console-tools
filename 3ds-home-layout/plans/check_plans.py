@@ -52,8 +52,13 @@ for name, plan in plans.items():
         cells = plan["columns"] * plan["rows"]
         check(cells <= 360, f"{name}: {cells} cells incl. the Game Card column, at most 360")
         need = max(g["first_col"] + g["cols"] - 1 for g in plan["groups"])
-        check(plan["game_card_column"] > need, f"{name}: groups end in column {need}, Game Card in "
-                                                f"{plan['game_card_column']}")
+        if card := plan.get("game_card_cell"):
+            col = int(card[1:card.index("r")])
+            check(not any(g["first_col"] <= col < g["first_col"] + g["cols"] for g in plan["groups"]),
+                  f"{name}: Game Card at {card}, outside every group's columns")
+        else:
+            check(plan["game_card_column"] > need, f"{name}: groups end in column {need}, Game Card in "
+                                                    f"{plan['game_card_column']}")
         for g in plan["groups"]:
             cols = 1 + -(-entries([x["title"] for x in g["games"]]) // plan["rows"])
             if cols != g["cols"]:

@@ -19,6 +19,9 @@ serien-rules.json:
 - two_forwarders: titles installed as two DS forwarders (two cells); removed: titles left out.
 - free_columns: empty columns after column 1; first_column: column 1 (rows cells); folder_cells: {folder: cell}
   where a folder of first_column really sits ("c4r3": column 4, row 3), for apply.py's slot writer.
+- lead_group: a group without games whose banner fills column 1 (every folder of first_column then needs its cell
+  in folder_cells); its banner comes from banners like any group's. game_card_cell: the Game Card's cell instead of
+  the column after the last group.
 """
 import argparse
 import json
@@ -71,6 +74,15 @@ def banner_file(badge):
 two, removed, rows = set(rules["two_forwarders"]), set(rules["removed"]), 3
 col = 2 + rules["free_columns"]
 out_groups, md = [], []
+if lead := rules.get("lead_group"):
+    badges = rules["banners"].get(lead, [lead])
+    grp = dict(name=lead, kind="lead", block="", first_col=1, cols=1, banner=badges[0], banner_variants=badges,
+               banner_file=banner_file(badges[0]), games=[])
+    if badges[0] in banner_sets:
+        grp["badge_set"] = banner_sets[badges[0]]
+    out_groups.append(grp)
+    md.append(f"- **{lead}** (banner only), column 1, banner `{badges[0]}`"
+              + (f", set `{grp['badge_set']}`" if "badge_set" in grp else ""))
 for block, names in rules["order"]:
     md.append(f"\n## {block}\n")
     for n in names:
@@ -92,9 +104,11 @@ for block, names in rules["order"]:
         md += [f"  - {t}{' (DS)' if y == 'DS' else ''}{' (two forwarders, two cells)' if t in two else ''}"
                for y, t in games]
         col += cols
-total = col   # the Game Card's column
+card_cell = rules.get("game_card_cell")
+total = col - 1 if card_cell else col   # without its own cell the Game Card takes the column after the last group
+card = {"game_card_cell": card_cell} if card_cell else {"game_card_column": total}
 layout = dict(rows=rows, columns=total, cells=total * rows, max_entries=360, badge_set=base_set,
-              first_column=rules["first_column"], game_card_column=total, groups=out_groups)
+              first_column=rules["first_column"], **card, groups=out_groups)
 if rules.get("folder_cells"):
     layout["folder_cells"] = rules["folder_cells"]
 if total * rows > layout["max_entries"]:
@@ -103,7 +117,7 @@ if total * rows > layout["max_entries"]:
 (out_dir / "grouped.json").write_text(grouped, "utf-8")
 n_games = sum(len(x["games"]) for x in out_groups)
 (out_dir / "layout.md").write_text(f"{n_games} games in {len(out_groups)} groups, {total} columns, {total * rows} "
-                                   f"cells, Game Card in column {total}.\n" + "\n".join(md) + "\n", "utf-8")
-print(f"{n_games} games, {len(out_groups)} groups, {total} columns, {total * rows} cells, card column {total}")
+                                   f"cells, Game Card in {card_cell or f'column {total}'}.\n" + "\n".join(md) + "\n", "utf-8")
+print(f"{n_games} games, {len(out_groups)} groups, {total} columns, {total * rows} cells, card {card_cell or f'column {total}'}")
 for x in out_groups:
     print(f"  {x['first_col']:>3} {x['name']} ({len(x['games'])}) {x['banner']} {x.get('badge_set', base_set)}")

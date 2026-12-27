@@ -30,7 +30,10 @@ appended set, every listed set must be in the manifest; a merged set is listed n
 folder of the set it joined), new_set (the set this round appends; not installed, not in --sets, not in the
 manifest, merged or not),
 folder_names (Serien group -> folder name where the group name does not fit 16 UTF-16 units), stickers (Serien group
-of more than four -> the four games its sticker shows).
+of more than four -> the four games its sticker shows), sticker_files (System or Apps -> a 64x64 PNG, relative to
+<round dir>, that layout 4 renders in place of the picked icon; it reaches the console with --new-version),
+icon_sets (folder -> the set its icon comes from in layouts 2 and 3 where that is not the plan's own set: the set
+that holds a newer version of the sticker).
 """
 import argparse
 import base64
@@ -81,8 +84,15 @@ folder_plan = json.loads((out_dir / "folders.json").read_text("utf-8"))
 icons = json.loads(args.picks.read_text("utf-8"))
 rules = json.loads((out_dir / "plans-rules.json").read_text("utf-8"))
 DECORATION_SET, DESTINATIONS = rules["decoration_set"], rules["destinations"]
+ICON_SETS, STICKER_FILES = rules.get("icon_sets", {}), rules.get("sticker_files", {})
+
+
+def icon(name):
+    return {"decoration": name} | ({"decoration_set": ICON_SETS[name]} if name in ICON_SETS else {})
+
 
 system_of = {g["title"]: g["system"] for group in serien["groups"] for g in group["games"]}
+GROUPS = [g for g in serien["groups"] if g["games"]]   # layout 1's banner-only group is no group of the other plans
 folders = []
 for f in folder_plan:
     games = [] if f["kind"] == "system" else [{"title": i["title"], "system": i["system"]} for i in f["items"]]
@@ -91,16 +101,16 @@ for f in folder_plan:
             sys.exit(f'{g["title"]}: not in the Serien plan as {g["system"]}')
     if len(f["name"].encode("utf-16-le")) > 0x20 or len(games) > 60:
         sys.exit(f'{f["name"]}: name over 16 characters or more than 60 games')
-    folders.append({"name": f["name"], "decoration": f["name"], "games": games})
+    folders.append({"name": f["name"], **icon(f["name"]), "games": games})
 planned = [g["title"] for f in folders for g in f["games"]]
 if sorted(planned) != sorted(system_of):
     sys.exit(f"folder and Serien plans differ: {sorted(set(planned) ^ set(system_of))}")
 
 layout2 = {"rows": serien["rows"], "shape": "folders", "decoration_set": DECORATION_SET, "folders": folders,
            "destinations": DESTINATIONS}
-layout3 = {"rows": serien["rows"], "shape": "plain",
-           "groups": [{"name": g["name"], "games": g["games"]} for g in serien["groups"]],
-           "folders": [{"name": "System"}, {"name": "Apps"}]}
+layout3 = {"rows": serien["rows"], "shape": "plain", "decoration_set": DECORATION_SET,
+           "groups": [{"name": g["name"], "games": g["games"]} for g in GROUPS],
+           "folders": [{"name": n, **icon(n)} for n in ("System", "Apps")]}
 for name, plan in (("folders", layout2), ("alle", layout3)):
     if name in wanted:
         (out_dir / f"{name}.layout.json").write_text(json.dumps(plan, ensure_ascii=False, indent=1) + "\n", "utf-8")
@@ -280,7 +290,7 @@ def check_sets(sticker_files):
 if "serien-ordner" in wanted:
     item_of = {i["title"]: i for f in folder_plan for i in f["items"]}
     folders_by_name = {f["name"]: f for f in folder_plan}
-    names = ["System", "Apps"] + [FOLDER_NAMES.get(g["name"], g["name"]) for g in serien["groups"]]
+    names = ["System", "Apps"] + [FOLDER_NAMES.get(g["name"], g["name"]) for g in GROUPS]
     check_sets({f"{ascii_name(n)}.png" for n in names})
     if unknown := sorted(NEW_VERSION - set(names)):
         sys.exit(f"--new-version {unknown}: no Serien-Ordner folder of that name")
@@ -316,11 +326,13 @@ if "serien-ordner" in wanted:
         return (out_dir / "badges" / target / f"{ascii_name(name)}.png").read_bytes()
 
     for name in ("System", "Apps"):   # the Ordner stickers, copied: the installed set holds them too
-        target = put(name, lambda: Image.open(picks[name]))
+        source = out_dir / STICKER_FILES[name] if name in STICKER_FILES else picks[name]
+        target = put(name, lambda source=source: Image.open(source))
         entries.append({"name": name, "png": sticker_png(name, target), "items": folders_by_name[name]["items"],
                         "by_rule": True, "set": target})
-        plan_folders.append({"name": name, "decoration": name, "games": []})
-    for g in serien["groups"]:
+        plan_folders.append({"name": name, "decoration": name, "games": []}
+                            | ({"decoration_set": target} if target != SERIEN_SET else {}))
+    for g in GROUPS:
         name = FOLDER_NAMES.get(g["name"], g["name"])
         titles = [x["title"] for x in g["games"]]
         shown = STICKERS.get(g["name"], titles)

@@ -180,6 +180,13 @@ def plan_folder_names(plan):
     return [f["name"] for f in plan["folders"]]
 
 
+def column_1_free(plan):
+    """A series plan may start a group in column 1 once folder_cells has moved every folder of first_column."""
+    moved = plan.get("folder_cells", {})
+    return isinstance(moved, dict) and all(c.get("type") != "folder" or c.get("name") in moved
+                                           for c in plan.get("first_column", []))
+
+
 def load_plan(path):
     plan = json.loads(Path(path).read_text("utf-8"))
     problems = []
@@ -203,6 +210,8 @@ def load_plan(path):
             if None in taken or len(set(taken)) != len(taken):
                 problems.append(f'folder_cells needs one free cell per folder, written "c<column>r<row>" with '
                                 f"rows 1 to {rows}.")
+        if "game_card_cell" in plan and cell_pos(plan["game_card_cell"], rows) is None:
+            problems.append(f'game_card_cell must be one cell, written "c<column>r<row>" with rows 1 to {rows}.')
     else:
         if not isinstance(plan.get("folders"), list) or not all(isinstance(f, dict) for f in plan["folders"]):
             raise ApplyError(f"layout.json: a {shape} plan needs a list of folders.")
@@ -217,7 +226,7 @@ def load_plan(path):
     if sorted(folders) != sorted(set(folders)) or not {"System", "Apps"} <= set(folders):
         problems.append(("first_column" if shape == "series" else "folders")
                         + " must hold the folders System and Apps, each once.")
-    seen_groups, last = set(), 1
+    seen_groups, last = set(), 0 if shape == "series" and column_1_free(plan) else 1
     for g in plan.get("groups", []):
         if g["name"] in seen_groups:
             problems.append(f'Group "{g["name"]}" appears twice.')
@@ -477,8 +486,9 @@ def cell_pos(text, rows):
 def resolve_decorations(state, plan, set_name, skip, blocking, warnings):
     """-> {folder name: catalog id of its icon badge}; badge names match after norm(), because
     macOS writes "é" decomposed to FAT and Anemone3DS copies the file name into the badge."""
-    wanted = {f["name"]: (f["decoration"], f.get("decoration_set", set_name)) for f in plan.get("folders", [])
-              if plan["shape"] != "series" and f.get("decoration")}   # a folder may name its own set
+    folders = plan["first_column"] if plan["shape"] == "series" else plan.get("folders", [])
+    wanted = {f["name"]: (f["decoration"], f.get("decoration_set", set_name)) for f in folders
+              if f.get("decoration")}   # a folder may name its own set
     if not wanted:
         return {}
     if skip:
@@ -528,7 +538,7 @@ def propose(api, state, plan, overrides, layout_dir, set_name, decoration_set=DE
     cart = None
 
     if shape == "series":
-        end = 1
+        end = 0 if column_1_free(plan) else 1
         for g in plan["groups"]:
             start = max(g["first_col"], end + 1)
             seq = [(item["title"], t) for item in g["games"] for t in slots.get(item["title"], [])]
@@ -567,7 +577,9 @@ def propose(api, state, plan, overrides, layout_dir, set_name, decoration_set=DE
                 if pos in cells:
                     blocking.append(f"folder_cells: {name} at {text} would sit on {cells[pos]}.")
                 folder_pos[name] = pos
-        if cart_now is not None:
+        if cart_now is not None and cell_pos(plan.get("game_card_cell"), rows) is not None:
+            cart = cell_pos(plan["game_card_cell"], rows)
+        elif cart_now is not None:   # also for a game_card_cell that is no cell, which load_plan reported
             cart = (max(plan.get("game_card_column", end + 1), end + 1) - 1) * rows
             if plan.get("game_card_column") and cart // rows + 1 != plan["game_card_column"]:
                 warnings.append(f"Game Card moves to column {cart // rows + 1} instead of "

@@ -744,6 +744,48 @@ class SlotTest(unittest.TestCase):
         self.assertEqual(code, 1, out)
         self.assertIn("folder_cells needs one free cell per folder", out)
 
+    def test_a_banner_alone_in_column_1_with_folders_and_game_card_in_column_2(self):
+        self.make(ordner=("System", "Apps"))
+
+        def lead(plan):
+            alpha, beta = plan["groups"]
+            beta["games"], alpha["games"] = alpha["games"] + beta["games"], []
+            alpha.update(first_col=1, cols=1)
+            beta.update(first_col=3, cols=3)
+            del plan["game_card_column"]
+            plan.update(folder_cells={"System": "c2r1", "Apps": "c2r2"}, game_card_cell="c2r3")
+            for cell in plan["first_column"][:2]:
+                cell["decoration"] = cell["name"]   # from the plan's decoration_set, "Ordner" by default
+        code, out = self.run_slot(8, "--write", layout=self.edit_plan(lead))
+        self.assertEqual(code, 0, out)
+        where, folders, cart, banners, icons = where_in(self.file.read_bytes(), 8)
+        catalog = Badges((self.root / "badge_plain" / "user" / "BadgeData.dat").read_bytes(),
+                         (self.root / "badge_plain" / "user" / "BadgeMngFile.dat").read_bytes()).catalog
+        self.assertEqual({folder: (catalog[b]["setName"], catalog[b]["name"]) for folder, b in icons.items()},
+                         {"System": ("Ordner", "System"), "Apps": ("Ordner", "Apps")})
+        self.assertEqual({name: pos for name, (_, pos) in folders.items()}, {"System": 3, "Apps": 4})
+        self.assertEqual(cart, 5)
+        self.assertEqual(sorted(banners), [0, 1, 2, 6, 7, 8], "Alpha's banner fills column 1, Beta's column 3")
+        self.assertEqual(min(pos for folder, pos in where.values() if folder == -1), 9, "games from column 4")
+
+        def card_on_a_folder(plan):
+            lead(plan)
+            plan["game_card_cell"] = "c2r1"
+        code, out = self.run_slot(1, layout=self.edit_plan(card_on_a_folder))
+        self.assertEqual(code, 1, out)
+        self.assertIn("The Game Card at c2r1 would sit on folder System.", out)
+
+        def folder_stays(plan):
+            lead(plan)
+            plan["folder_cells"] = {"Apps": "c2r2"}
+        code, out = self.run_slot(1, layout=self.edit_plan(folder_stays))
+        self.assertEqual(code, 1, out)
+        self.assertIn('Group "Alpha" must start right of column 1.', out)
+
+        code, out = self.run_slot(1, layout=self.edit_plan(lambda plan: plan.update(game_card_cell="c2r4")))
+        self.assertEqual(code, 1, out)
+        self.assertIn("game_card_cell must be one cell", out)
+
     def test_titles_added_and_removed_since_the_slot_was_saved(self):
         self.make()
         raw = bytearray(self.file.read_bytes())

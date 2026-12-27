@@ -112,7 +112,9 @@ for g in serien["groups"]:
         for _ in range(2 if x["title"] in two else 1):
             grid[(g["first_col"] + 1 + i // rows, i % rows + 1)] = ("game", x["title"])
             i += 1
-grid[(serien["game_card_column"], 1)] = ("card", "Spielmodul")
+card = serien.get("game_card_cell")   # "c2r3", else the first cell of game_card_column
+grid[(int(card[1:card.index("r")]), int(card[card.index("r") + 1:])) if card else (serien["game_card_column"], 1)] = \
+    ("card", "Spielmodul")
 cols = []
 for c in range(1, serien["columns"] + 1):
     if grid.get((c, 1), ("",))[0] == "banner":
