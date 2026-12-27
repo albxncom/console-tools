@@ -227,6 +227,11 @@ def load_plan(path):
         lead = plan.get("lead_folders", [])
         if not isinstance(lead, list) or len(set(lead)) != len(lead) or set(lead) - set(folders):
             problems.append("lead_folders must list folders of the plan, each once.")
+    if "theme" in plan:
+        try:
+            slots.theme_entry(plan["theme"])
+        except ValueError as exc:
+            problems.append(str(exc))
     if sorted(folders) != sorted(set(folders)) or not {"System", "Apps"} <= set(folders):
         problems.append(("first_column" if shape == "series" else "folders")
                         + " must hold the folders System and Apps, each once.")
@@ -1032,6 +1037,9 @@ def run(args, save3ds):
     prop = propose(api, state, plan, overrides, layout_path.parent, set_name,
                    plan.get("decoration_set", DEFAULT_DECORATION_SET), args.no_decorations)
     prop["blocking"] = plan_problems + override_problems + prop["blocking"]
+    if "theme" in plan:
+        prop["warnings"].append("The plan's theme is only written into a saved layout (--slot); the active "
+                                "layout keeps its theme.")
     console = console_lines(api, state, args.sd)
     prop["stale"] = stale_numbers(api, api.staging.state)
     changes = differences(api.staging.state, prop) + prop["stale"]
@@ -1281,6 +1289,14 @@ def run_slot(args, save3ds):
                    plan.get("decoration_set", DEFAULT_DECORATION_SET), args.no_decorations)
     prop["blocking"] = plan_problems + override_problems + prop["blocking"]
     names = prop["names"]
+    theme = None
+    if "theme" in plan and not plan_problems:
+        theme = slots.theme_entry(plan["theme"])
+        if theme != slot["theme"] and slot["shuffle"]:
+            prop["blocking"].append(f"Slot {n} was saved with theme shuffle on, which the plan's single theme does "
+                                    "not replace. Turn shuffle off on the console, save the layout into the slot "
+                                    "again and pull.")
+    new_theme = theme is not None and theme != slot["theme"]
     prop["slot"] = ([f'added: "{names.get(tid, "?")}" {tid:016x} {loc}' for loc, tid in added]
                     + [f"dropped (not on the console any more): {tid:016x} {loc}" for loc, tid in dropped]
                     + [f"folder {st['folder_defs'][fid]['name']}: number {a} in the Launcher copy, {b} in the "
@@ -1292,15 +1308,18 @@ def run_slot(args, save3ds):
                f"titles: {len(st['tids'])} SD from the live SaveData.dat, {len(st['nand_tids'])} NAND from "
                + (f"saved layout {reference}" if reference != n else "this slot"),
                f"badges: {len(badges.catalog)} in the collection"
-               + (f" ({badge_tree})" if args.badges else "") + f", {len(st['badge_layout'])} placed in the slot"]
+               + (f" ({badge_tree})" if args.badges else "") + f", {len(st['badge_layout'])} placed in the slot",
+               f"theme: {slots.theme_text(slot['theme'])}" + (", shuffle on" if slot["shuffle"] else "")
+               + (f" -> {slots.theme_text(theme)}" if new_theme else
+                  " (the plan names none: kept)" if theme is None else " (as planned)")]
     if foreign:
         console.append(f"--badges is not the collection of this card's extdata {BADGE_EXTDATA_ID[-8:]}: --write is "
                        "refused until append_badges.py --write has put it there")
     new_raw, ranges = raw, []
-    changes = differences(st, prop)
+    changes = differences(st, prop) + ([f"theme: {slots.theme_text(theme)}"] if new_theme else [])
     if not prop["blocking"]:
         try:
-            new_raw = slots.write_slot(raw, n, stage_slot(st, prop, badges), live_mng)
+            new_raw = slots.write_slot(raw, n, stage_slot(st, prop, badges), live_mng, theme)
             ranges = slots.changed_ranges(raw, new_raw)
         except (ApplyError, ValueError, slots.SlotError) as exc:
             prop["blocking"].append(f"Staging failed: {exc}")
@@ -1334,7 +1353,10 @@ def run_slot(args, save3ds):
         after = file_sums(check)
         others = sorted(k for k in set(before) | set(after)
                         if k != "user/MngFile.dat" and before.get(k) != after.get(k))
-        left = differences(slots.read_slot(got, n, live_mng)["st"], prop) if slots.saved(got, n) else ["slot is empty"]
+        left = ["slot is empty"]
+        if slots.saved(got, n):
+            read = slots.read_slot(got, n, live_mng)
+            left = differences(read["st"], prop) + (["theme"] if theme is not None and read["theme"] != theme else [])
         return [f"file as built: {got == new_raw}; other files changed: {others or 'none'}; differences: "
                 f"{left[:5] or 'none'}"] if got != new_raw or others or left else []
     problems = checked_import(save3ds, SLOTS_EXTDATA_ID, sd, folders[SLOTS_EXTDATA_ID], tree, work, accept)
@@ -1345,7 +1367,8 @@ def run_slot(args, save3ds):
     print(f"Written into {sd}. The decrypted file as it was: {backup}")
     icons = f", {len(prop['decorations'])} folder icons" if prop["decorations"] else ""
     print(f"Verify: decrypted again, slot {n} matches the plan ({len(prop['expected'])} titles, "
-          f"{len(prop['badges'])} banner tiles, {len(prop['folder_pos'])} folders{icons}); no byte outside the slot "
+          f"{len(prop['badges'])} banner tiles, {len(prop['folder_pos'])} folders{icons}"
+          + (f", theme {slots.theme_text(theme)}" if theme is not None else "") + "); no byte outside the slot "
           "changed.")
     print("Next: send the changed extdata files to the console (ftp_sync.py push), then load the layout in HOME.")
     return 0

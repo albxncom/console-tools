@@ -35,7 +35,8 @@ of more than four -> the four games its sticker shows), sticker_files (System or
 icon_sets (folder -> the set its icon comes from in layouts 2 and 3 where that is not the plan's own set: the set
 that holds a newer version of the sticker), lead_folders (the folders that take the first cells of layouts 2 to 4,
 with the Game Card right after them: ["System", "Apps"] fills column 1 of three rows; without it the Game Card comes
-after the folders, in layout 3 after the games and before the folders).
+after the folders, in layout 3 after the games and before the folders), theme (the theme each of the three saved
+layouts gets, as apply.py reads it: "none" is the white HOME Menu; without it a slot keeps its theme).
 """
 import argparse
 import base64
@@ -88,6 +89,7 @@ rules = json.loads((out_dir / "plans-rules.json").read_text("utf-8"))
 DECORATION_SET, DESTINATIONS = rules["decoration_set"], rules["destinations"]
 ICON_SETS, STICKER_FILES = rules.get("icon_sets", {}), rules.get("sticker_files", {})
 LEAD = {"lead_folders": rules["lead_folders"]} if rules.get("lead_folders") else {}
+LEAD |= {"theme": rules["theme"]} if "theme" in rules else {}   # both keys go into all three plans
 
 
 def icon(name):

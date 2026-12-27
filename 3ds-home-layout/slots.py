@@ -18,6 +18,13 @@ Format, read from the HOME Menu code (EUR 11.17) and checked against files HOME 
 Loading a slot copies the title IDs, positions, folders, folder definitions and folder numbers of both copies into
 the live files, and the placed count and the 360 placement records of the badge copy. This module rewrites exactly
 those parts of one slot and nothing else in the file.
+
+The SaveData.dat copy also holds the slot's theme, which HOME applies when it loads the slot: 8 bytes at 0x13B8 (u32
+content index, u8 DLC variation, u8 type, two unused), ten such entries for theme shuffle from 0x13C0 and the shuffle
+switch at 0x141B. Type 0 with every byte 0 is no theme, the white HOME Menu; type 1 is a theme of HOME's own RomFS
+(Red, Blue, Yellow, Pink, Black; which index is which colour is not established here); type 2 is content `index` of
+the theme DLC title 0004008C000098<variation>. write_slot sets the entry only when it is handed one, and never
+touches the shuffle fields.
 """
 import argparse
 import json
@@ -48,6 +55,8 @@ WRITTEN = ("launcher", "save", "badges")   # the only parts write_slot may chang
 NO_TID = 0xFFFFFFFFFFFFFFFF
 NONE = 0xFFFFFFFF
 NAME_BYTES = ln.NAME_BYTES
+OFF_THEME, OFF_SHUFFLE_ON = 0x13B8, 0x141B   # in the SaveData.dat copy
+NO_THEME = bytes(8)
 BADGE_COUNT, BADGE_PLACED, BADGE_USED, BADGE_INFO_SIZE, BADGE_PLACED_COUNT = 0x8, 0xC, 0x358, 0x28, 0x10
 RECORD = 24
 
@@ -178,10 +187,36 @@ def _folder_name(launcher, fid):
     return raw.decode("utf-16-le", "replace").split("\0", 1)[0]
 
 
+def theme_entry(theme):
+    """A plan's "theme" as the 8 bytes of a slot: "none", {"type": 1, "index": i} (a theme of HOME's RomFS) or
+    {"type": 2, "variation": 0 to 9, "index": i} (a content of a theme DLC title)."""
+    if theme == "none":
+        return NO_THEME
+    ok = isinstance(theme, dict) and theme.get("type") in (1, 2) and type(theme.get("index")) is int \
+        and 0 <= theme["index"] <= 0xFFFFFFFF and set(theme) <= {"type", "index", "variation"}
+    variation = theme.get("variation", 0) if ok else None
+    if not ok or type(variation) is not int or not 0 <= variation <= (9 if theme["type"] == 2 else 0):
+        raise ValueError('theme must be "none", {"type": 1, "index": i} or {"type": 2, "variation": 0 to 9, '
+                         '"index": i}.')
+    return struct.pack("<IBBH", theme["index"], variation, theme["type"], 0)
+
+
+def theme_text(entry):
+    index, variation, kind = struct.unpack_from("<IBB", entry)
+    if entry == NO_THEME:
+        return "none (the white HOME Menu)"
+    if kind == 1 and not variation and entry[6:] == bytes(2):
+        return f"built-in theme {index}"
+    if kind == 2 and entry[6:] == bytes(2):
+        return f"content {index} of theme DLC variation {variation:02d}"
+    return f"entry {entry.hex()}"
+
+
 def read_slot(raw, n, badge_base=None):
     """Slot n as {"st": the layout in 3DSort's staging shape, "numbers": {fid: (Launcher copy, SaveData copy)},
-    "next_number", "notes"}. Badges are named by their index in `badge_base` (a BadgeMngFile, default the slot's
-    own copy), matched the way HOME matches them when it loads the slot."""
+    "next_number", "notes", "theme": the 8 bytes of its theme entry, "shuffle": its theme shuffle switch}. Badges
+    are named by their index in `badge_base` (a BadgeMngFile, default the slot's own copy), matched the way HOME
+    matches them when it loads the slot."""
     check_file(raw)
     if not saved(raw, n):
         raise SlotError(f"Slot {n} holds no layout (its flag is 0).")
@@ -238,7 +273,8 @@ def read_slot(raw, n, badge_base=None):
             st["badge_layout"][r] = {"badge": index, "folder": -1 if folder == NONE else folder, "pos": pos,
                                      "decoration": None}
     return {"st": st, "numbers": numbers,
-            "next_number": struct.unpack_from("<I", launcher, ln.OFF_NEXT_FOLDER_NUM)[0], "notes": notes}
+            "next_number": struct.unpack_from("<I", launcher, ln.OFF_NEXT_FOLDER_NUM)[0], "notes": notes,
+            "theme": save[OFF_THEME:OFF_THEME + 8], "shuffle": bool(save[OFF_SHUFFLE_ON])}
 
 
 def summary(st):
@@ -298,11 +334,15 @@ def _put_titles(buf, off_tid, off_pos, off_folder, entries):
         struct.pack_into("<b", buf, off_folder + i, folder)
 
 
-def write_slot(raw, n, st, badge_base=None):
+def write_slot(raw, n, st, badge_base=None, theme=None):
     """The file with slot n holding the layout `st`; every byte outside the slot's Launcher, SaveData and badge
     copies is untouched (checked before returning). `badge_base`: the BadgeMngFile whose catalogue the slot's
-    badge copy takes over, default the slot's own copy."""
+    badge copy takes over, default the slot's own copy. `theme`: the 8 bytes of theme_entry() for the slot's theme;
+    without it the slot keeps the one it has."""
     before = read_slot(raw, n, badge_base)
+    if theme is not None and theme != before["theme"] and before["shuffle"]:
+        raise SlotError(f"Slot {n} was saved with theme shuffle on, which a single theme does not replace. Turn "
+                        "shuffle off on the console, save the layout into the slot again and pull.")
     spans = {part: span(n, part) for part in WRITTEN}
     launcher, save, badges = (bytearray(raw[a:b]) for a, b in spans.values())
     base = bytes(badges) if badge_base is None else bytes(badge_base)
@@ -346,6 +386,8 @@ def write_slot(raw, n, st, badge_base=None):
         struct.pack_into("<I", launcher, ln.OFF_NEXT_FOLDER_NUM, next_number)
         launcher[ln.OFF_NEXT_FOLDER_NUM_MIRROR] = next_number & 0xFF
     badges = build_badges(base, badge_records(st))
+    if theme is not None:
+        save[OFF_THEME:OFF_THEME + 8] = theme
 
     out = bytearray(raw)
     for part, new in (("launcher", launcher), ("save", save), ("badges", badges)):
@@ -359,6 +401,8 @@ def write_slot(raw, n, st, badge_base=None):
     if summary(after["st"]) != summary(st) or after["notes"]:
         raise SlotError("Internal error: the written slot does not read back as the wanted layout. "
                         + " ".join(after["notes"][:3]))
+    if after["theme"] != (before["theme"] if theme is None else theme) or after["shuffle"] != before["shuffle"]:
+        raise SlotError("Internal error: the written slot does not read back with the wanted theme.")
     wrong = [fid for fid in st["folder_defs"] if after["numbers"][fid][0] != after["numbers"][fid][1]
              or not after["numbers"][fid][0]]
     if wrong:
@@ -380,7 +424,7 @@ def cell(pos, rows):
 def cmd_show(raw):
     check_file(raw)
     print(f"{'slot':<6}{'saved':<7}{'NAND':>5}{'SD':>5}{'folders':>9}{'card':>7}{'badges':>8}{'icons':>7}"
-          f"{'collection':>12}")
+          f"{'collection':>12}  theme")
     for n in range(1, SLOTS + 1):
         if not saved(raw, n):
             print(f"{n:<6}{'no':<7}")
@@ -391,7 +435,8 @@ def cmd_show(raw):
         icons = sum(1 for b in st["badge_layout"].values() if b["decoration"] is not None)
         card = "-" if st["cart_pos"] is None else str(st["cart_pos"] + 1)
         print(f"{n:<6}{'yes':<7}{len(st['nand_tids']):>5}{len(st['tids']):>5}{len(st['folder_defs']):>9}{card:>7}"
-              f"{len(st['badge_layout']) - icons:>8}{icons:>7}{struct.unpack_from('<I', raw, a + BADGE_COUNT)[0]:>12}")
+              f"{len(st['badge_layout']) - icons:>8}{icons:>7}{struct.unpack_from('<I', raw, a + BADGE_COUNT)[0]:>12}"
+              f"  {theme_text(slot['theme'])}{', shuffle on' if slot['shuffle'] else ''}")
         for note in slot["notes"] + [f"folder {fid}: number {x} in the Launcher copy, {y} in the SaveData copy"
                                      for fid, (x, y) in stale_numbers(slot).items()]:
             print(f"      note: {note}")

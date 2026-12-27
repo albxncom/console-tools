@@ -696,6 +696,59 @@ class SlotTest(unittest.TestCase):
         self.assertIn("Slot 8 already matches the plan.", out)
         self.assertEqual(self.file.read_bytes(), after)
 
+    def test_a_plan_sets_the_slots_theme(self):
+        """The plan's theme goes into the slot's SaveData copy; without one the slot keeps what it has."""
+        self.make()
+        raw = bytearray(self.file.read_bytes())
+        at = slots.span(8, "save")[0] + slots.OFF_THEME
+        raw[at:at + 8] = bytes.fromhex("3400000009020000")       # as HOME saves a theme of the pack
+        raw[slots.span(8, "save")[0] + slots.OFF_SHUFFLE_ON] = 0
+        self.file.write_bytes(raw)
+        code, out = self.run_slot(8, "--write")
+        self.assertEqual(code, 0, out)
+        self.assertIn("theme: content 52 of theme DLC variation 09 (the plan names none: kept)", out)
+        kept = self.file.read_bytes()
+        self.assertEqual(slots.read_slot(kept, 8)["theme"].hex(), "3400000009020000")
+
+        path = self.root / "layout.json"
+        plan = json.loads(path.read_text("utf-8"))
+        for theme, entry in (("none", "0000000000000000"), ({"type": 1, "index": 4}, "0400000000010000"),
+                             ({"type": 2, "variation": 9, "index": 52}, "3400000009020000")):
+            plan["theme"] = theme
+            path.write_text(json.dumps(plan), "utf-8")
+            before = self.file.read_bytes()
+            code, out = self.run_slot(8, "--write")
+            self.assertEqual(code, 0, out)
+            self.assertIn("1 item(s) differ from the plan", out)
+            after = self.file.read_bytes()
+            self.assertEqual(slots.read_slot(after, 8)["theme"].hex(), entry)
+            ranges = slots.changed_ranges(before, after)
+            first = slots.span(8, "save")[0] + slots.OFF_THEME
+            self.assertTrue(ranges and all(first <= a and b <= first + 8 for a, b in ranges),
+                            "only the theme entry changes")
+        self.assertIn("theme content 52 of theme DLC variation 09", out)
+        code, out = self.run_slot(8, "--write")
+        self.assertEqual(code, 0, out)
+        self.assertIn("Slot 8 already matches the plan.", out)
+
+        plan["theme"] = "none"
+        path.write_text(json.dumps(plan), "utf-8")
+        raw = bytearray(self.file.read_bytes())
+        raw[slots.span(8, "save")[0] + slots.OFF_SHUFFLE_ON] = 1
+        self.file.write_bytes(raw)
+        code, out = self.run_slot(8, "--write")
+        self.assertEqual(code, 1, out)
+        self.assertIn("was saved with theme shuffle on", out)
+        self.assertEqual(self.file.read_bytes(), bytes(raw), "nothing is written")
+
+        for bad in ("white", {"type": 3, "index": 255}, {"type": 2, "variation": 10, "index": 1},
+                    {"type": 1, "variation": 2, "index": 1}):
+            plan["theme"] = bad
+            path.write_text(json.dumps(plan), "utf-8")
+            code, out = self.run_slot(8)
+            self.assertEqual(code, 1, out)
+            self.assertIn('theme must be "none"', out)
+
     def test_an_empty_slot_is_refused(self):
         self.make()
         before = self.file.read_bytes()

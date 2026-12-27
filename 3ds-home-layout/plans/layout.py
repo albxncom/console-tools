@@ -22,6 +22,8 @@ serien-rules.json:
 - lead_group: a group without games whose banner fills column 1 (every folder of first_column then needs its cell
   in folder_cells); its banner comes from banners like any group's. game_card_cell: the Game Card's cell instead of
   the column after the last group.
+- theme: the theme the saved layout gets, as apply.py reads it ("none" is the white HOME Menu); without it the slot
+  keeps its theme.
 """
 import argparse
 import json
@@ -111,6 +113,8 @@ layout = dict(rows=rows, columns=total, cells=total * rows, max_entries=360, bad
               first_column=rules["first_column"], **card, groups=out_groups)
 if rules.get("folder_cells"):
     layout["folder_cells"] = rules["folder_cells"]
+if "theme" in rules:
+    layout["theme"] = rules["theme"]
 if total * rows > layout["max_entries"]:
     sys.exit(f"{total * rows} cells, HOME keeps {layout['max_entries']}")
 (out_dir / "layout.json").write_text(json.dumps(layout, ensure_ascii=False, indent=1) + "\n", "utf-8")
