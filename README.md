@@ -8,6 +8,7 @@ Small tools for game consoles and emulation setups. Each folder stands alone: it
 | [`3ds-ftp/`](3ds-ftp/) | 3DS | FTP helpers for the console's ftpd: list, fetch and send files, back up and restore the badge extdata, deliver files as new ones, every file read back by hash, address never printed. |
 | [`3ds-game-library/`](3ds-game-library/) | 3DS, DS | Build a web page of your 3DS and DS games (covers, multiplayer, online status) and scan a 3DS SD card for what is installed and how much space is left. |
 | [`3ds-home-layout/`](3ds-home-layout/) | 3DS | Write planned HOME Menu layouts (series banners, folders with stickers) into the saved layout slots over FTP or into the active layout on the SD card, append and merge badge sets, and generate the plans for a new round of games. GPL-3.0. |
+| [`3ds-install/`](3ds-install/) | 3DS | Find one game file (`.cia`) by name, serve it on the home network while it installs, and print the QR code for FBI's Remote Install. Needs uv. |
 | [`3ds-title-cleaner/`](3ds-title-cleaner/) | 3DS | Homebrew app that deletes a list of installed SD titles, only where the product code matches, only after confirming. |
 | [`3ds-twlbg-wide/`](3ds-twlbg-wide/) | 3DS | Archive: TwlBg patch that adds a wide 1:1 display mode to DS mode. |
 | [`esde-sync/`](esde-sync/) | any (ES-DE) | Keep [ES-DE](https://es-de.org) in sync with the actual ROM files: verify custom collections and `gamelist.xml` paths (with fuzzy-match fixes), and build custom collections from a search. |
