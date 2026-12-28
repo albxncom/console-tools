@@ -4,6 +4,7 @@ Small tools for game consoles and emulation setups. Each folder stands alone: it
 
 | Folder | Console | Purpose |
 | --- | --- | --- |
+| [`3ds-checkpoint-ds-saves/`](3ds-checkpoint-ds-saves/) | 3DS, DS | Checkpoint script that uploads the DS saves of TWiLight Menu++ into a dated folder on a WebDAV server. GPL-3.0. |
 | [`3ds-ftp/`](3ds-ftp/) | 3DS | FTP helpers for the console's ftpd: list, fetch and send files, back up and restore the badge extdata, deliver files as new ones, every file read back by hash, address never printed. |
 | [`3ds-game-library/`](3ds-game-library/) | 3DS, DS | Build a web page of your 3DS and DS games (covers, multiplayer, online status) and scan a 3DS SD card for what is installed and how much space is left. |
 | [`3ds-home-layout/`](3ds-home-layout/) | 3DS | Write planned HOME Menu layouts (series banners, folders with stickers) into the saved layout slots over FTP or into the active layout on the SD card, append and merge badge sets, and generate the plans for a new round of games. GPL-3.0. |
@@ -31,4 +32,4 @@ Never commit console keys or dumps (boot9, movable.sed, OTP, NAND, saves), Ninte
 
 ## License
 
-MIT, see [`LICENSE`](LICENSE), except folders with their own license file: [`3ds-home-layout/`](3ds-home-layout/) is GPL-3.0 because it vendors 3DSort, with save3ds under MIT or Apache-2.0; [`3ds-twlbg-wide/`](3ds-twlbg-wide/) has its own MIT license.
+MIT, see [`LICENSE`](LICENSE), except folders with their own license file: [`3ds-home-layout/`](3ds-home-layout/) is GPL-3.0 because it vendors 3DSort, with save3ds under MIT or Apache-2.0; [`3ds-checkpoint-ds-saves/`](3ds-checkpoint-ds-saves/) is GPL-3.0 because it adapts functions of Checkpoint; [`3ds-twlbg-wide/`](3ds-twlbg-wide/) has its own MIT license.
