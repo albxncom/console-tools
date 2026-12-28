@@ -42,7 +42,7 @@
 #define PATHN   512
 #define PASSN   65
 #define MSGN    256
-#define SHOWN   25 /* characters of a file name on the screen */
+#define SHOWN   45 /* characters of a file name on the screen */
 #define ROWMAX  3  /* failures in a row that end the run */
 
 char g_base[URLN]; /* never a trailing '/' */

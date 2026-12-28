@@ -20,7 +20,7 @@ The save folder is `/roms/nds/saves`. If your DS ROMs live elsewhere, change `SA
 
 ## Use
 
-Checkpoint, SELECT, Scripts, `ds-saves`, confirm. For each file the top screen gets a line when its upload starts, like `3/30 Mario Kart DS (Europe)`. Names are shown without `.sav` and cut to 25 characters, ending in `...`. The bottom screen shows the same name with the progress. After each upload the size on the server is compared with the one on the card.
+Checkpoint, SELECT, Scripts, `ds-saves`, confirm. For each file the top screen gets a line when its upload starts, like `3/30 Mario Kart DS (Europe)`. Names are shown without `.sav` and cut to 45 characters, ending in `...`. The bottom screen shows the same name with the progress. After each upload the size on the server is compared with the one on the card.
 
 The last line is the outcome: the number of files, their size and the folder on the server. That line and every failed file with its full name also go into Checkpoint's log in `/3ds/Checkpoint/logs/`.
 
