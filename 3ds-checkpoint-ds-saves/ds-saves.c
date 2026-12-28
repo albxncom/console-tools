@@ -7,7 +7,8 @@
  *   <base URL>/Checkpoint/3ds-twilight/<YYYYMMDD-HHMMSS>/
  *
  * Until every file is there and its size checked, that folder's name ends in
- * "-incomplete".
+ * "-incomplete". A run first removes such folders that earlier runs, cancelled
+ * or failed, left behind; it deletes nothing else on the server.
  *
  * One way only: the saves and the login (config/webdav.vault) are read, never
  * written. Setup and restoring by hand: README.md next to this file.
@@ -410,6 +411,71 @@ void time_stamp(char* dst, int size)
     strftime(dst, size, "%Y%m%d-%H%M%S", localtime(now));
 }
 
+/* 1 when `s` begins with a run's name, "YYYYMMDD-HHMMSS". */
+int is_stamp(char* s)
+{
+    int i;
+    for (i = 0; i < 15; i++) {
+        if (i == 8) {
+            if (s[i] != '-') {
+                return 0;
+            }
+        }
+        else if (s[i] < '0' || s[i] > '9') {
+            return 0;
+        }
+    }
+    return 1;
+}
+
+/* Remove the folders "<stamp>-incomplete/" that earlier runs left behind. The
+ * backup goes on without this, so a failure is only one line on the screen.
+ * The whole listing is in `out`: web_request answers -2 when it does not fit in
+ * memory, never a part of it. */
+void remove_unfinished(void)
+{
+    char h[HEADN];
+    char url[URLBUFN];
+    char line[MSGN];
+    char parent[32];
+    char stamp[24];
+    char* out  = NULL;
+    int n      = 0;
+    char* body = PROPFIND_BODY;
+    sprintf(h, "%s\nDepth: 1\nContent-Type: application/xml; charset=utf-8", g_auth);
+    sprintf(url, "%s/Checkpoint/%s/", g_base, SERVER_DIR);
+    int st = web_request("PROPFIND", url, h, body, strlen(body), &out, &n, NULL);
+    if (st != 207 || out == NULL) {
+        sprintf(line, "could not look for unfinished runs (HTTP status %d)", st);
+        script_log(line);
+        return;
+    }
+    sprintf(parent, "/%s/", SERVER_DIR);
+    char* p = strstr(out, parent);
+    while (p != NULL) {
+        p = p + strlen(parent);
+        if (is_stamp(p)) {
+            /* the '/' says it is a folder, the '<' that the address ends here */
+            if (strncmp(p + 15, "-incomplete/<", 13) == 0) {
+                strncpy(stamp, p, 15);
+                stamp[15] = '\0';
+                /* never the address from the answer, only one made here */
+                sprintf(url, "%s/Checkpoint/%s/%s-incomplete/", g_base, SERVER_DIR, stamp);
+                st = dav_simple("DELETE", url, g_auth);
+                if (st == 204 || st == 200) {
+                    sprintf(line, "removed unfinished run %s", stamp);
+                }
+                else {
+                    sprintf(line, "could not remove unfinished run %s (HTTP status %d)", stamp, st);
+                }
+                script_log(line);
+            }
+        }
+        p = strstr(p, parent);
+    }
+    free(out);
+}
+
 /* Create the folders on the server. `stamp` (24 bytes) becomes the name of this
  * run, `url` (URLBUFN) its new, empty "<stamp>-incomplete/". */
 int pick_target(char* stamp, char* url)
@@ -426,6 +492,8 @@ int pick_target(char* stamp, char* url)
     if (!dav_mkcol(url)) {
         return 0;
     }
+    /* before this run has a folder, so its own is never in the list */
+    remove_unfinished();
     for (tries = 0; tries < 5; tries++) {
         time_stamp(stamp, 24);
         sprintf(url, "%s/Checkpoint/%s/%s/", g_base, SERVER_DIR, stamp);
