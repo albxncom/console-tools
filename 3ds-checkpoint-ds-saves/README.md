@@ -48,7 +48,7 @@ The folder is beside those of the `webdav` script (`Checkpoint/3ds`, `Checkpoint
 
 ## Check a change
 
-`tools/scriptlint.sh /path/to/ds-saves.c` in a clone of Checkpoint (tag `v5.3.0`, with submodules) finds syntax errors only; a wrong name or argument shows up when the line runs on the console.
+Checkpoint ships a syntax check for scripts: in a clone of Checkpoint (tag `v5.3.0`, with submodules) run its `tools/scriptlint.sh /path/to/ds-saves.c`. It finds syntax errors only; a wrong name or argument shows up when the line runs on the console.
 
 ## License
 
