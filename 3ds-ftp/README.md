@@ -12,12 +12,12 @@ The tools read `CONSOLE_FTP=HOST:PORT` from the `.env` at the repo root (see [`.
 - Every file is read back by hash: a backup is read twice and compared, a restored or delivered file is fetched again and its sha256 compared with the local one.
 - No retry loops: each script makes one pass and reports what failed; run it again only on purpose.
 - Deletions by exact name, with a listing before and after: `ftpx.py ls`, then `ftpx.py rm` with the exact path, then `ftpx.py ls` again. Nothing here deletes by pattern.
-- `deliver_to.sh` never replaces an existing file; `extdata_restore.sh` does replace files, so it runs only after a fresh backup.
+- `deliver_to.sh` never replaces an existing file: it sends a file only when the console clearly says that the name is free, and sends nothing when the listing cannot be read as names with certainty; `extdata_restore.sh` does replace files, so it runs only after a fresh backup.
 
 ## Usage
 
 ```sh
-python3 -I ftpx.py ls "/3ds"                    # also: get REMOTE LOCAL, mirror REMOTE_DIR LOCAL_DIR, put LOCAL REMOTE, rm REMOTE, mkdir REMOTE, rmdir REMOTE, size REMOTE
+python3 -I ftpx.py ls "/3ds"                    # also: names PATH, exists REMOTE, get REMOTE LOCAL, mirror REMOTE_DIR LOCAL_DIR, put LOCAL REMOTE, rm REMOTE, mkdir REMOTE, rmdir REMOTE, size REMOTE
 bash extdata_backup.sh ~/backups/extdata-new    # badge extdata 000014d1 and 0000165c, read twice, sha256 compared
 bash extdata_restore.sh ~/backups/extdata-new   # put every file back, read each back, compare with the backup's sha256
 bash deliver_to.sh /cias app.cia                # put files into a remote folder as new files, read each back by sha256
@@ -27,7 +27,9 @@ export CONSOLE_FTP_TAIL=$(python3 -I find_tail.py stored)   # or: find_tail.py P
 - `ftpx.py` never overwrites a local file (`get` and `mirror` refuse an existing name); `mirror` checks every file's size against the listing.
 - `extdata_backup.sh` needs a folder that does not exist yet. It writes `sdroot/` (the card's paths), `encrypted.sha256`, and the second read in `verify/` with `verify.sha256`. It stops without a backup unless exactly one card folder holds the badge extdata.
 - `extdata_restore.sh` first checks that the console answers and that the backup still matches its own `encrypted.sha256`; the read-back goes into `restore-verify-HHMMSS/` inside the backup folder.
-- `deliver_to.sh` reads back into a new temporary folder and prints its path.
+- `ftpx.py names` prints the size and the whole name of each entry of a folder and ends with code 3 when a row is not in the form ftpd prints; `ftpx.py exists` answers `yes` or `no` from that listing and from the console's own lookup of the name (`SIZE`).
+- `deliver_to.sh` reads back into a new temporary folder and prints its path. A send or a read-back that ends with an error is reported as failed, never as identical. Names that differ only in capitals, or in how an accent is encoded, count as the same name, because the card's FAT file system ignores capitals.
+- Test of `deliver_to.sh`, without a console: `python3 -I test_deliver_to.py`.
 - `find_tail.py` only scans a phone hotspot network (at most 14 hosts), only reads the FTP greeting, and prints the tail on stdout for the shell to capture; stderr gets only a count. Give it `stored` for the port in `.env`, or a port number when the FTP server listens on another one.
 
 Backups and read-backs hold the console's ID folder names: keep them outside this repo. Stdlib only, Python 3.8+, bash; the shell scripts use macOS `stat -f` and `shasum`.

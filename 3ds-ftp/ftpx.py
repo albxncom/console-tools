@@ -1,9 +1,11 @@
 """Tiny FTP helper for the console's ftpd. Reads CONSOLE_FTP (HOST:PORT) from the repo .env; never prints it.
-usage: ftpx.py ls PATH | get REMOTE LOCAL | mirror REMOTE_DIR LOCAL_DIR | put LOCAL REMOTE | rm REMOTE | mkdir REMOTE | rmdir REMOTE | size REMOTE"""
-import sys, os, ftplib
+usage: ftpx.py ls PATH | names PATH | exists REMOTE | get REMOTE LOCAL | mirror REMOTE_DIR LOCAL_DIR | put LOCAL REMOTE | rm REMOTE | mkdir REMOTE | rmdir REMOTE | size REMOTE"""
+import sys, os, re, ftplib, unicodedata
 ENV = os.path.join(os.path.dirname(os.path.abspath(__file__)), os.pardir, '.env')
-ARGS = {'ls': 1, 'get': 2, 'mirror': 2, 'put': 2, 'rm': 1, 'mkdir': 1, 'rmdir': 1, 'size': 1}
+ARGS = {'ls': 1, 'names': 1, 'exists': 1, 'get': 2, 'mirror': 2, 'put': 2, 'rm': 1, 'mkdir': 1, 'rmdir': 1, 'size': 1}
 if len(sys.argv) < 2 or ARGS.get(sys.argv[1]) != len(sys.argv) - 2: raise SystemExit(__doc__)
+# ftpd's LIST row: type and permissions, links, owner, group, size, month, day, year or time, one space, the bare name
+ROW = re.compile(r'[-d][-rwx]{9} +\d+ +\S+ +\S+ +(\d+) +[A-Z][a-z]{2} +\d{1,2} +(?:\d{4}|\d\d:\d\d) (.+)')
 def tail_addr(t):
     """CONSOLE_FTP_TAIL="A.B:PORT": the last two numbers of the console's address as the owner names them. The full
     host is built from the one network of this Mac that can hold it; it is never written or printed."""
@@ -32,6 +34,23 @@ def listing(f, path):
 def parse(row):
     parts = row.split(None, 8)
     return parts[0].startswith('d'), int(parts[4]) if parts[4].isdigit() else 0, parts[8]
+def names(f, path):
+    """[(size, name)] of a folder. One row in any other form ends the run with code 3: no name is guessed."""
+    rows = [ROW.fullmatch(row) for row in listing(f, path)]
+    if None in rows: print('the listing holds a row that cannot be read as a name', file=sys.stderr); sys.exit(3)
+    return [m.groups() for m in rows]
+def exists(f, remote):
+    """True if the folder lists the name (capitals and the two Unicode spellings of an accent do not count as a
+    difference: FAT ignores case) or if the console itself finds a file under it (SIZE)."""
+    folder, _, name = remote.rpartition('/')
+    def key(n): return unicodedata.normalize('NFC', n).lower()
+    if key(name) in [key(n) for _, n in names(f, folder or '/')]: return True
+    f.voidcmd('TYPE I')
+    try: f.sendcmd('SIZE ' + remote)
+    except ftplib.error_perm as e:
+        if str(e).startswith('550'): return False
+        raise
+    return True
 def mirror(f, remote, local):
     os.makedirs(local, exist_ok=True); n = 0
     for row in listing(f, remote):
@@ -46,6 +65,10 @@ def mirror(f, remote, local):
 cmd = sys.argv[1]; f = connect()
 if cmd == 'ls':
     for row in listing(f, sys.argv[2]): print(row)
+elif cmd == 'names':
+    for size, name in names(f, sys.argv[2]): print(size, name)
+elif cmd == 'exists':
+    print('yes' if exists(f, sys.argv[2]) else 'no')
 elif cmd == 'get':
     with open(sys.argv[3], 'xb') as out: f.retrbinary('RETR ' + sys.argv[2], out.write)
     print('got', os.path.getsize(sys.argv[3]), 'bytes')
