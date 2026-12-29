@@ -17,7 +17,7 @@ The tools read `CONSOLE_FTP=HOST:PORT` from the `.env` at the repo root (see [`.
 ## Usage
 
 ```sh
-python3 -I ftpx.py ls "/3ds"                    # also: names PATH, exists REMOTE, get REMOTE LOCAL, mirror REMOTE_DIR LOCAL_DIR, put LOCAL REMOTE, rm REMOTE, mkdir REMOTE, rmdir REMOTE, size REMOTE
+python3 -I ftpx.py ls "/3ds"                    # also: names PATH, folders PATH, exists REMOTE, get REMOTE LOCAL, mirror REMOTE_DIR LOCAL_DIR, put LOCAL REMOTE, rm REMOTE, mkdir REMOTE, rmdir REMOTE, size REMOTE
 bash extdata_backup.sh ~/backups/extdata-new    # badge extdata 000014d1 and 0000165c, read twice, sha256 compared
 bash extdata_restore.sh ~/backups/extdata-new   # put every file back, read each back, compare with the backup's sha256
 bash deliver_to.sh /cias app.cia                # put files into a remote folder as new files, read each back by sha256
@@ -26,10 +26,14 @@ export CONSOLE_FTP_TAIL=$(python3 -I find_tail.py stored)   # or: find_tail.py P
 
 - `ftpx.py` never overwrites a local file (`get` and `mirror` refuse an existing name); `mirror` checks every file's size against the listing.
 - `extdata_backup.sh` needs a folder that does not exist yet. It writes `sdroot/` (the card's paths), `encrypted.sha256`, and the second read in `verify/` with `verify.sha256`. It stops without a backup unless exactly one card folder holds the badge extdata.
+    - Only the line "two reads from the card: identical" together with exit code 0 means a backup: every file the console lists in both folders was read twice, completely, and both reads match.
+    - Other exit codes: 1 usage, or the folder cannot be made; 2 not exactly one card folder; 3 a listing failed while looking for the card folder; 4 a read failed; 5 the two reads differ or a file got no sha256.
+    - After 4 and 5 the folder stays, but it is not a backup and has no `encrypted.sha256`, so `extdata_restore.sh` refuses it.
+    - Limit: the files are counted against the console's own listing. ftpd ends a folder it can no longer read like a complete one, so a listing it cuts short is not noticed in two cases: cut the same way in both reads, files are missing from the backup (compare the number of files with an earlier backup); cut once while looking for the card folder, a second card folder can stay hidden, and the script backs up the one it sees instead of stopping with code 2.
 - `extdata_restore.sh` first checks that the console answers and that the backup still matches its own `encrypted.sha256`; the read-back goes into `restore-verify-HHMMSS/` inside the backup folder.
-- `ftpx.py names` prints the size and the whole name of each entry of a folder and ends with code 3 when a row is not in the form ftpd prints; `ftpx.py exists` answers `yes` or `no` from that listing and from the console's own lookup of the name (`SIZE`).
+- `ftpx.py names` prints the size and the whole name of each entry of a folder and ends with code 3 when a row is not in the form ftpd prints; `ftpx.py folders` does the same for the folders only, without a size; `ftpx.py exists` answers `yes` or `no` from that listing and from the console's own lookup of the name (`SIZE`).
 - `deliver_to.sh` reads back into a new temporary folder and prints its path. A send or a read-back that ends with an error is reported as failed, never as identical. Names that differ only in capitals, or in how an accent is encoded, count as the same name, because the card's FAT file system ignores capitals.
-- Test of `deliver_to.sh`, without a console: `python3 -I test_deliver_to.py`.
+- Tests of `deliver_to.sh` and `extdata_backup.sh`, without a console: `python3 -I test_deliver_to.py`, `python3 -I test_extdata_backup.py`.
 - `find_tail.py` only scans a phone hotspot network (at most 14 hosts), only reads the FTP greeting, and prints the tail on stdout for the shell to capture; stderr gets only a count. Give it `stored` for the port in `.env`, or a port number when the FTP server listens on another one.
 
 Backups and read-backs hold the console's ID folder names: keep them outside this repo. Stdlib only, Python 3.8+, bash; the shell scripts use macOS `stat -f` and `shasum`.
