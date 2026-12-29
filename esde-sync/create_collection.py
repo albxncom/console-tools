@@ -1,9 +1,9 @@
 import argparse
-import os
 import re
 import xml.etree.ElementTree as ET
 from pathlib import Path
-from utils import fuzzy_substring_match
+from xml.sax.saxutils import escape
+from utils import fuzzy_substring_match, xml_unescape
 
 def update_es_settings(esde_dir: Path, collection_name: str):
     """
@@ -33,7 +33,7 @@ def update_es_settings(esde_dir: Path, collection_name: str):
             # Extract the current comma-separated value
             match = re.search(r'value="([^"]*)"', line)
             if match:
-                current_values = match.group(1).strip()
+                current_values = xml_unescape(match.group(1)).strip()
                 if current_values:
                     collections = [c.strip() for c in current_values.split(',')]
                 else:
@@ -44,7 +44,7 @@ def update_es_settings(esde_dir: Path, collection_name: str):
                     collections.append(collection_name)
                     # Keep the list neatly alphabetized (case-insensitive)
                     collections.sort(key=str.lower)
-                    new_values = ",".join(collections)
+                    new_values = escape(",".join(collections), {'"': "&quot;"})
                     
                     # Reconstruct the line preserving indentation
                     indent = line[:len(line) - len(line.lstrip())]
@@ -56,7 +56,8 @@ def update_es_settings(esde_dir: Path, collection_name: str):
 
     # If the key doesn't exist at all, we append it
     if not found_key:
-        lines.append(f'<string name="CollectionSystemsCustom" value="{collection_name}" />\n')
+        new_value = escape(collection_name, {'"': "&quot;"})
+        lines.append(f'<string name="CollectionSystemsCustom" value="{new_value}" />\n')
         modified = True
 
     if modified:

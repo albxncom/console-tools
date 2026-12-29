@@ -1,7 +1,15 @@
 import re
 import difflib
+from html import unescape
 from pathlib import Path
 from typing import Optional
+
+def xml_unescape(text: str) -> str:
+    """
+    Decodes what XML itself defines and leaves every other '&' alone: html.unescape
+    on its own would also turn the '&reg' of 'Cats&regions' into a character.
+    """
+    return re.sub(r'&(?:amp|lt|gt|quot|apos|#[0-9]+|#x[0-9A-Fa-f]+);', lambda m: unescape(m.group()), text)
 
 def fuzzy_substring_match(query: str, target: str, cutoff: float = 0.80) -> bool:
     """

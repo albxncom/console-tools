@@ -75,3 +75,7 @@ python create_collection.py --esde-dir /path/to/es-de "\bmario\b" --regex --name
 * `--cutoff`: Set the fuzzy match threshold (0.0 to 1.0). Default is `0.80`. Lower it to allow looser matches.
 * `--regex` (`-r`): Treat the search term as a regular expression.
 * `--yes` (`-y`): Skip the preview confirmation prompt and immediately write the file.
+
+## Tests
+
+`python3 test_esde_sync.py` runs both scripts that write XML on made-up names with `&`, `<`, quotes and non-ASCII letters.

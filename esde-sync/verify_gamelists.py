@@ -1,9 +1,35 @@
 import argparse
-import os
 import re
 import xml.etree.ElementTree as ET
 from pathlib import Path
-from utils import find_suggestion
+from xml.sax.saxutils import escape
+from utils import find_suggestion, xml_unescape
+
+# Comments and <folder> entries come first, so that a <path> inside them is never taken for a game's.
+PATH_ELEMENT = re.compile(r'<!--.*?-->|<folder>.*?</folder>|(<path\s*>\s*)(.*?)(\s*</path\s*>)', re.DOTALL)
+# Escaping does not help here: XML 1.0 forbids these, except the carriage return, which it reads back as a line feed.
+NOT_IN_XML = re.compile('[\x00-\x08\x0b-\x1f\ufffe\uffff]')
+
+def parse_gamelist(raw_content: str) -> ET.Element:
+    # ES-DE sometimes puts <alternativeEmulator> outside <gameList>
+    # creating multiple XML roots. We bypass this by wrapping the inner content.
+    xml_decl_match = re.match(r'^(<\?xml.*?\?>)\s*', raw_content, flags=re.IGNORECASE)
+    if xml_decl_match:
+        inner_content = raw_content[xml_decl_match.end():]
+    else:
+        inner_content = raw_content
+
+    return ET.fromstring(f"<dummy_es_de_root>{inner_content}</dummy_es_de_root>")
+
+def replace_paths(raw_content: str, new_paths: dict) -> str:
+    """Replaces the game paths in the raw gamelist text, which keeps the rest of the file as it is."""
+    def new_element(m):
+        old_path = xml_unescape(m.group(2)) if m.group(1) else None
+        if old_path not in new_paths:
+            return m.group(0)
+        return f"{m.group(1)}{escape(new_paths[old_path])}{m.group(3)}"
+
+    return PATH_ELEMENT.sub(new_element, raw_content)
 
 def verify_gamelists(esde_dir: str, roms_dir: str, auto_replace: bool):
     esde_path = Path(esde_dir).resolve()
@@ -60,29 +86,19 @@ def verify_gamelists(esde_dir: str, roms_dir: str, auto_replace: bool):
             print("-" * 50)
             continue
 
-        # ES-DE sometimes puts <alternativeEmulator> outside <gameList>
-        # creating multiple XML roots. We bypass this by wrapping the inner content.
-        xml_decl_match = re.match(r'^(<\?xml.*?\?>)\s*', raw_content, flags=re.IGNORECASE)
-        if xml_decl_match:
-            inner_content = raw_content[xml_decl_match.end():]
-        else:
-            inner_content = raw_content
-
-        wrapped_content = f"<dummy_es_de_root>{inner_content}</dummy_es_de_root>"
-
         try:
-            root = ET.fromstring(wrapped_content)
+            root = parse_gamelist(raw_content)
         except ET.ParseError as e:
             print(f"  ⚠️ Skipping {system_name}: Unable to parse gamelist.xml (invalid XML). Error: {e}")
             print("-" * 50)
             continue
 
         missing_in_gamelist = []
-        modifications_made = 0
+        new_paths = {}
         system_games_count = 0
 
         # Use .//game to find games anywhere inside our dummy root
-        for game in root.findall('.//game'):
+        for index, game in enumerate(root.findall('.//game')):
             path_elem = game.find('path')
             if path_elem is None or not path_elem.text:
                 continue
@@ -103,9 +119,8 @@ def verify_gamelists(esde_dir: str, roms_dir: str, auto_replace: bool):
             if not actual_path.exists():
                 expected_dir = actual_path.parent
                 suggestion = find_suggestion(actual_path, expected_dir)
-                replaced = False
 
-                if suggestion and auto_replace:
+                if suggestion and auto_replace and not NOT_IN_XML.search(suggestion):
                     # Reconstruct the path keeping the ES-DE specific relative indicator
                     if '/' in original_path_str:
                         parent_dir = original_path_str.rsplit('/', 1)[0]
@@ -116,29 +131,29 @@ def verify_gamelists(esde_dir: str, roms_dir: str, auto_replace: bool):
                     else:
                         new_path_str = suggestion
 
-                    # Safely replace only this specific path in the raw text using a regex
-                    pattern = rf"(<path>\s*){re.escape(original_path_str)}(\s*</path>)"
-                    raw_content = re.sub(
-                        pattern, 
-                        lambda m, new_str=new_path_str: f"{m.group(1)}{new_str}{m.group(2)}", 
-                        raw_content
-                    )
-                    
-                    modifications_made += 1
-                    total_replaced += 1
-                    replaced = True
+                    new_paths[original_path_str] = new_path_str
                 
-                missing_in_gamelist.append((original_path_str, suggestion, replaced))
+                missing_in_gamelist.append((index, original_path_str, suggestion))
                 total_missing += 1
+
+        # Count what the new text really holds, game by game
+        raw_content = replace_paths(raw_content, new_paths)
+        new_games = parse_gamelist(raw_content).findall('.//game')
+        replaced_games = {
+            index for index, original, _ in missing_in_gamelist
+            if original in new_paths and new_games[index].findtext('path').strip() == new_paths[original].strip()
+        }
+        modifications_made = len(replaced_games)
+        total_replaced += modifications_made
 
         # Output logic for the current gamelist
         if missing_in_gamelist:
             print(f"  ❌ Found {len(missing_in_gamelist)} missing ROM(s) out of {system_games_count}:")
-            for original, suggestion, replaced in missing_in_gamelist:
+            for index, original, suggestion in missing_in_gamelist:
                 filename = Path(original).name
                 display_path = filename if len(filename) < 60 else f"...{filename[-57:]}"
                 
-                if replaced:
+                if index in replaced_games:
                     print(f"    🔄 Replaced: {display_path} -> {suggestion}")
                 else:
                     print(f"    - {display_path}")
@@ -167,7 +182,7 @@ def verify_gamelists(esde_dir: str, roms_dir: str, auto_replace: bool):
             print(f"Total ROMs Auto-Replaced: {total_replaced} 🔄")
             remaining = total_missing - total_replaced
             if remaining > 0:
-                print(f"Remaining Missing ROMs (No suggestions found): {remaining} ❌")
+                print(f"Remaining Missing ROMs (Not replaced): {remaining} ❌")
             else:
                 print("All missing ROMs were successfully replaced! ✅")
         else:
