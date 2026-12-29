@@ -1,4 +1,4 @@
-"""Pick the titles to install from the hub lists: writes list-n3ds.txt and list-nds.txt into the data dir.
+"""Pick the titles to install from the lists of lists.py: writes list-n3ds.txt and list-nds.txt into the data dir.
 
 python3 -I pick.py --data DIR
 picks.json in the data dir holds the wish list: {"3ds": {"<title ID low>": "<name, used when the ID is not found>"},

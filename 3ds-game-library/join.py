@@ -1,4 +1,4 @@
-"""Join the hub's title lists with GameTDB, the old game list and the friend's card into web/joined.json.
+"""Join the lists of your collection with GameTDB, the old game list and the friend's card into web/joined.json.
 
 python3 -I join.py --data DIR
 Reads gametdb/3dstdb.xml and dstdb.xml, old/games.json, n3ds-codes.txt and ds-files.txt (the friend's card),

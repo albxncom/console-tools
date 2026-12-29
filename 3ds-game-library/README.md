@@ -8,7 +8,8 @@ Nothing the scripts read or write lives in this folder. Every script takes `--da
 
 | Path in the data dir | What | Written by |
 | --- | --- | --- |
-| `web/hub-n3ds.json`, `web/hub-nds.json`, `web/n3ds-rows.json`, `web/nds-codes.json` | your collection: CIA and ROM lists with sizes, title IDs and game codes | you (export from your collection) |
+| `web/hub-n3ds.json`, `web/hub-nds.json` | your collection: the CIAs as `[{"name", "size"}]` and the DS ROMs as `{"games": [{"name", "file", "size"}]}`; `name` is the name of the `.nds` on an SD card: that of the library file, for a zip with `.nds` in place of `.zip`; `size` is that of the ROM, unpacked. The two file names come from the server that once wrote them; lists saved back then still load | `lists.py` |
+| `web/n3ds-rows.json`, `web/nds-codes.json` | title IDs and game codes of your collection | you (export from your collection) |
 | `gametdb/3dstdb.xml`, `gametdb/dstdb.xml` | [GameTDB](https://www.gametdb.com) databases | you (download) |
 | `3dsdb/list_*.json` | 3DS title lists per region (3dsdb format: `TitleID`, `Name`, `Product Code`, `Publisher`) | you (download) |
 | `old/games.json` | optional earlier hand-made list (`p`, `code`, `t`, `tier`, `rank`, `why`, `g`, `y`) | you |
@@ -27,12 +28,15 @@ Nothing the scripts read or write lives in this folder. Every script takes `--da
 
 ```sh
 D=/path/to/game-library-data
+python3 -I lists.py  --data "$D" /path/to/library   # -> web/hub-n3ds.json, web/hub-nds.json, prints what it left out
 python3 -I pick.py   --data "$D"     # optional: picked titles -> list-n3ds.txt, list-nds.txt
 python3 -I join.py   --data "$D"     # -> web/joined.json, prints what did not match
 python3 -I build.py  --data "$D"     # -> data.json, prints counts
 python3 -I covers.py --data "$D"     # -> covers/ (slow on purpose: one request every 0.7 s)
 python3 -I render.py --data "$D"     # -> pocket-library.html
 ```
+
+The library folder of `lists.py` is any local path or mounted share with `n3ds/` (`.cia` files) and `nds/` (`.nds` files, or `.zip` files with one `.nds` each) in it, without subfolders; it is only read. A zip whose game is also there as `.nds` and a damaged zip are left out and named in the output. If a folder cannot be read, the old lists stay. `python3 -I test_lists.py` tests it.
 
 `map.py --data "$D" TIDS_FILE` prints the 3dsdb names for a list of title ID lows, handy when you read title IDs off a card.
 

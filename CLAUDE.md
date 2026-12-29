@@ -2,7 +2,7 @@
 
 ## Commands
 - Run: `python3 -I <folder>/<script>.py ...` (`3ds-install/`: `uv run 3ds-install/install.py ...`), as each folder's README shows; no install step
-- Checks: `sh 3ds-twlbg-wide/test.sh DATA_DIR` (emulator tests, needs uv); in `3ds-home-layout/`: `python3 -I test_apply.py`, `test_ftp_sync.py`, `test_append_badges.py`, `test_merge_badges.py` (needs Pillow); `uv run 3ds-install/test_install.py`; `python3 -I 3ds-ftp/test_deliver_to.py`, `python3 -I 3ds-ftp/test_extdata_backup.py`; the other folders have no tests
+- Checks: `sh 3ds-twlbg-wide/test.sh DATA_DIR` (emulator tests, needs uv); in `3ds-home-layout/`: `python3 -I test_apply.py`, `test_ftp_sync.py`, `test_append_badges.py`, `test_merge_badges.py` (needs Pillow); `uv run 3ds-install/test_install.py`; `python3 -I 3ds-ftp/test_deliver_to.py`, `python3 -I 3ds-ftp/test_extdata_backup.py`, `python3 -I 3ds-ftp/test_extdata_restore.py`; `python3 esde-sync/test_esde_sync.py`; `python3 -I 3ds-game-library/test_lists.py`; the other folders have no tests
 - 3DS build of `3ds-title-cleaner/`: `docker run --rm --network none --platform linux/amd64 -v "$PWD":/src -w /src devkitpro/devkitarm:latest make`, run in that folder
 - Release: no releases
 
